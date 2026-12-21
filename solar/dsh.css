@@ -1,0 +1,88 @@
+.solarBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border-bottom: 1px solid #e0e6ef;
+  padding: 6px 14px;
+  height: 48px;
+}
+.solarBar button,
+#solarFiles,
+.solarFiles button {
+  color: #254262;
+  background: #eef3f9;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+#solarAsk {
+  background: #203854;
+  color: white;
+}
+#solarState {
+  color: #ba461d;
+}
+.solarFiles,
+.solarChanges {
+  display: grid;
+  gap: 7px;
+  max-height: 49vh;
+  overflow: auto;
+  margin: 16px 0;
+}
+.solarFiles button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.solarFiles button:hover {
+  background: #dae9fa;
+}
+.solarPath,
+.solarChanges p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.55;
+}
+.solarChanges p {
+  padding: 9px 12px;
+  background: #f3f7fc;
+  border-radius: 7px;
+}
+.solarWarn {
+  color: #b04315;
+}
+#solarPrompt {
+  width: 100%;
+  font-size: 16px;
+  margin: 6px 0 12px;
+  padding: 12px;
+  border: 1px solid #becde0;
+  border-radius: 10px;
+}
+@media (min-width: 871px) {
+  .editor {
+    height: calc(100dvh - 118px);
+  }
+}
+@media (max-width: 870px) {
+  nav {
+    overflow: auto;
+  }
+  nav button {
+    white-space: nowrap;
+  }
+  .solarBar {
+    padding: 6px;
+    gap: 4px;
+  }
+  .solarBar button {
+    padding: 8px 6px;
+  }
+  #solarFiles {
+    font-size: 12px;
+    padding: 8px;
+  }
+}

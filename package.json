@@ -1,0 +1,47 @@
+{
+  "name": "dsh-ai-ppt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "叠页 AI PPT · 独立演示编辑器和重卡充电站投资测算",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "solar/",
+    "licenses/",
+    "tests/"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-api-session-controller"
+      ]
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ataraxiazzdsh/dsh-ai-ppt.git"
+  },
+  "scripts": {
+    "test": "node --test tests/package.test.mjs"
+  }
+}

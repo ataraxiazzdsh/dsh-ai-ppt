@@ -1,0 +1,5 @@
+- insert:
+    - id: dsh-ai-ppt
+      name: dsh-ai-ppt
+      config:
+        workspaceDir: ''

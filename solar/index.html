@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>叠页 · AI PPT</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="pptx.js"></script>
+    <script defer src="zip.js"></script>
+    <script defer src="actions.js"></script><script defer src="bridge.js"></script><script defer src="layouts.js"></script>
+    <script defer src="export.js"></script>
+    <script defer src="fill.js"></script>
+    <script defer src="editor.js"></script>
+    <script defer src="compose.js"></script>
+    <script defer src="materials.js"></script>
+    <script defer src="finance-model.js"></script>
+    <script defer src="finance.js"></script>
+    <script defer src="truck.js"></script>
+    <script defer src="chat.js"></script>
+    <script defer src="app.js"></script>
+  <link rel="stylesheet" href="dsh.css"></head>
+  <body>
+    <aside>
+      <b class="logo"
+        ><svg width="36" height="36" viewBox="0 0 36 36" fill="#ff592d">
+          <path d="M1 12 21 2v22L1 34z" opacity=".32" />
+          <path d="M8 9 28 1v23L8 32z" opacity=".65" />
+          <path d="M15 7 35 1v24l-20 7z" /></svg
+        >叠页 <small>AI PPT</small></b
+      >
+      <button class="primary" id="new">＋　新建演示</button>
+      <nav>
+        <button id="home">创作首页</button
+        ><button id="templates">模板中心</button
+        ><button id="library">我的作品</button>
+      </nav>
+      <div class="recent">
+        <label>最近编辑</label>
+        <div id="list"></div>
+      </div>
+      <footer><i></i> AI PPT <span>DSH</span></footer>
+    </aside>
+    <main></main>
+    <dialog></dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+node_modules/
+settings.json
+.before-solar/
+__pycache__/
+*.pyc
+*.tgz
+*.tmp
+*.log
+.env*
+*.local
+*.xlsx
+*.pptx
+*.pdf
+*.gguf
+.DS_Store
+

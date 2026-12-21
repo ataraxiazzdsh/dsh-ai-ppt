@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { apply } from '../index.js'
+const pkg = JSON.parse(
+  readFileSync(new URL('../package.json', import.meta.url)),
+)
+test('编辑器清单和编辑器静态文件', async (t) => {
+  for (const path of [
+    pkg.exports['.'],
+    pkg.exports['./client'],
+    pkg.exports['./icon'],
+    pkg.dsh.bundle.patch,
+  ])
+    assert.ok(existsSync(new URL('../' + path, import.meta.url)), path)
+  const tools = new Map()
+  let route
+  apply(
+    {
+      effect: (fn) => fn(),
+      tools: { register: (tool) => tools.set(tool.name, tool) },
+      webServer: {
+        register: (entry) => {
+          route = entry
+        },
+      },
+    },
+    {},
+  )
+  assert.deepEqual(
+    [...tools.keys()],
+    ['ai_ppt_read', 'ai_ppt_edit', 'ai_ppt_reply'],
+  )
+  const server = createServer(route.handler)
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  t.after(() => server.close())
+  const base =
+    'http://127.0.0.1:' + server.address().port + route.path + '/solar/'
+  const html = await (await fetch(base + 'index.html')).text()
+  assert.ok(html.includes('bridge.js'))
+  for (const [, name] of html.matchAll(
+    /(?:href|src)="([\w.-]+\.(?:js|css))"/g,
+  )) {
+    const res = await fetch(base + name)
+    assert.ok(res.ok, name)
+    assert.ok((await res.arrayBuffer()).byteLength > 0, name)
+  }
+  for (const f of ['settings.json', 'host.mjs', 'package.json'])
+    assert.ok(!(await fetch(base + f)).ok)
+  assert.equal(
+    (
+      await fetch(base + 'sync', {
+        method: 'POST',
+        headers: { Origin: 'https://example.org' },
+      })
+    ).status,
+    403,
+  )
+  const noDeck = await tools
+    .get('ai_ppt_read')
+    .execute({}, { agent: { session: { id: 'isolated' } } })
+  assert.match(noDeck, /未执行/)
+})
