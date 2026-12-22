@@ -91,7 +91,12 @@ function edit(d) {
             presets.flatMap((t) => t.pages).find((p) => p.kind === k) ||
             reportExample().pages.find((p) => p.kind === k) ||
             comparisonSample()
-          return `<button data-add="${k}">${slide({ theme: d.theme, pages: [sample] }, 0)}${layouts[k][0]}</button>`
+          return `<button data-add="${k}">${slide({
+            theme: d.theme,
+            layoutFamily: 'standard',
+            layoutVersion: SOLAR_LAYOUT_VERSION,
+            pages: [sample],
+          }, 0)}${layouts[k][0]}</button>`
         })
         .join('')}</div>`,
     )
@@ -189,7 +194,14 @@ function edit(d) {
     }
     if (tab === 'style') {
       $('.settings').innerHTML =
-        `<p>切换配色、背景和页面布局，保留文案和数据。转换稿保留原位置、图片和表格。</p><div class="looks">${themes.map((name, j) => `<button class="${j === d.theme ? 'chosen' : ''}" data-look="${j}">${slide({ theme: j, nativeTheme: j, pages: [d.pages[0]], assets: d.assets }, 0)}${name}</button>`).join('')}</div>`
+        `<p>只切换配色与背景，保留固定模板的页面结构、文案和数据。转换稿保留原位置、图片和表格。</p><div class="looks">${themes.map((name, j) => `<button class="${j === d.theme ? 'chosen' : ''}" data-look="${j}">${slide({
+          theme: j,
+          nativeTheme: j,
+          layoutFamily: d.layoutFamily,
+          layoutVersion: d.layoutVersion,
+          pages: [d.pages[0]],
+          assets: d.assets,
+        }, 0)}${name}</button>`).join('')}</div>`
       document.querySelectorAll('[data-look]').forEach(
         (b) =>
           (b.onclick = () =>
@@ -317,6 +329,8 @@ function edit(d) {
       modelInputs: d.modelInputs,
       current: i,
       theme: d.theme,
+      layoutFamily: d.layoutFamily,
+      layoutVersion: d.layoutVersion,
       apply: ({ at, created, split, binding }) => {
         tab = 'content'
         change(() => {
@@ -354,6 +368,8 @@ function edit(d) {
             name: $('#saveForm input').value,
             theme: d.theme,
             nativeTheme: d.nativeTheme,
+            layoutFamily: d.layoutFamily,
+            layoutVersion: d.layoutVersion,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),

@@ -343,7 +343,7 @@ const finance = (() => {
         throw Error('数值过长，请核对输入单位。')
     }
     return {
-      pages,
+      pages: pages.map((p) => ({ ...p, scene: REPORT_LAYOUT })),
       stats,
       ratings: [],
       issues: [],
@@ -650,7 +650,7 @@ const finance = (() => {
         throw Error('数值或名称过长，请检查项目参数和单位。')
     }
     return {
-      pages,
+      pages: pages.map((p) => ({ ...p, scene: REPORT_LAYOUT })),
       stats,
       ratings,
       issues,
@@ -956,6 +956,8 @@ const finance = (() => {
             theme: inserting
               ? (ctx.pages[at - 1]?.theme ?? ctx.theme)
               : reportTheme,
+            layoutFamily: inserting ? ctx.layoutFamily : REPORT_LAYOUT,
+            layoutVersion: SOLAR_LAYOUT_VERSION,
           },
           inserting ? at : selected,
         )
@@ -1104,6 +1106,8 @@ const finance = (() => {
         else
           edit({
             theme: reportTheme,
+            layoutFamily: REPORT_LAYOUT,
+            layoutVersion: SOLAR_LAYOUT_VERSION,
             pages: view.pages.map((p, index) => ({
               ...p,
               link: { group: 'main', index },
@@ -1126,6 +1130,8 @@ const finance = (() => {
           remember()
           await download({
             theme: reportTheme,
+            layoutFamily: REPORT_LAYOUT,
+            layoutVersion: SOLAR_LAYOUT_VERSION,
             pages: view.pages,
             exportName: view.pages[0].v[0] + '-财务测算' + tiers[tier].name,
           })

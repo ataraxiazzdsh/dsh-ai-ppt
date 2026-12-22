@@ -1,5 +1,7 @@
 const repeat = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
 const reportTheme = 6
+const REPORT_LAYOUT = 'report'
+const SOLAR_LAYOUT_VERSION = 2
 function art(t, cover) {
   if (t === reportTheme)
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="1600" height="900" fill="#fff"/></svg>'
@@ -39,7 +41,7 @@ const themes = [
   '极简蓝白',
   '墨金典雅',
   '莓果杂志',
-  '数字能源汇报',
+  '能源红白',
 ]
 const bases = [
   '#101231',
@@ -99,8 +101,8 @@ const extraArt = [
 ]
 // Native pages keep their original geometry. These palettes recolor their
 // text, accents, surfaces and background while leaving pictures untouched.
-// Theme 6 mirrors the source palette used by 数字能源汇报, so applying it is
-// lossless for the report pages created by the editor.
+// Theme 6 is the reusable red-and-white visual palette. Page structure is
+// controlled separately by the fixed template's layout family.
 const nativePalettes = [
   {
     base: bases[0],
@@ -402,6 +404,49 @@ const presets = [
     ],
   },
 ]
+function styleTemplates() {
+  return themes.map((name, theme) => ({
+    name,
+    theme,
+    layoutFamily: 'standard',
+    layoutVersion: SOLAR_LAYOUT_VERSION,
+    pages: [
+      page(
+        'cover',
+        name,
+        '纯视觉主题   /   ' + padded(theme + 1),
+        '叠页   ·   AI PPT',
+      ),
+    ],
+    info: '仅切换配色与背景',
+  }))
+}
+function fixedTemplates() {
+  return [
+    {
+      ...reportExample(),
+      name: '数字能源汇报',
+      info: '9 页固定模板 · 封面 / 章节 / 图文 / 指标 / 图表 / 对比 / 卡片 / 步骤 / 结束',
+    },
+    ...presets,
+  ]
+}
+function normalizeLayout(d) {
+  if (d.layoutVersion == null) {
+    if (d.layoutFamily == null)
+      d.layoutFamily = d.theme === reportTheme ? REPORT_LAYOUT : 'standard'
+    d.layoutVersion = SOLAR_LAYOUT_VERSION
+  } else if (d.layoutFamily == null) {
+    d.layoutFamily = d.pages.some((p) => p?.scene === REPORT_LAYOUT)
+      ? REPORT_LAYOUT
+      : 'standard'
+  }
+  return d
+}
+function isReportPage(d, i) {
+  const p = d.pages[i]
+  return p?.scene === REPORT_LAYOUT || (!p?.scene && d.layoutFamily === REPORT_LAYOUT)
+}
 const padded = (n) => String(n).padStart(2, '0')
 function fieldMax(kind, k) {
   if (kind === 'bullets')
@@ -426,7 +471,7 @@ const reportLogo = { x: 836.3, y: 518.5, w: 104.1, h: (104.1 * 68) / 309 }
 function scene(d, i) {
   if (d.pages[i]?.kind === 'original') return originalScene(d, i)
   const parts = pageScene(d, i)
-  if (d.theme === reportTheme && truckPics.huaweiLogo)
+  if (isReportPage(d, i) && truckPics.huaweiLogo)
     parts.push({
       type: 'photo',
       photo: 'huaweiLogo',
@@ -481,7 +526,8 @@ function pageScene(d, i) {
   const photo = d.pages[i].photo
   if (kind === 'bullets')
     return bulletScene({ d, i, parts, text, rect })
-  if (t === reportTheme || kind === 'section' || kind === 'closing') {
+  const report = isReportPage(d, i)
+  if (report || kind === 'section' || kind === 'closing') {
     if (reportScene({ d, i, parts, text, rect, slots })) return parts
   }
   if (kind === 'cover' && photo === 'truck') {
@@ -513,7 +559,7 @@ function pageScene(d, i) {
     text(2, 70, 448, 440, 68, 19, false, t === 2 ? '#fff' : c)
     return parts
   }
-  if (t !== reportTheme) {
+  if (!report) {
     if (d.pages[i].financeLabel)
       text(d.pages[i].financeLabel, 70, 501, 749, 28, 15, false, c)
     text(0, 68, 74, 878, 70, 43, true)
@@ -531,7 +577,7 @@ function pageScene(d, i) {
   if (kind === 'compare') {
     const start = parts.length
     for (let r = 0; r < 4; r++) {
-      const y = (t === reportTheme ? 126 : 158) + r * 82
+      const y = (report ? 126 : 158) + r * 82
       for (let col = 0; col < 3; col++) {
         const x = [70, 250, 590][col],
           w = col ? 340 : 180
@@ -544,7 +590,7 @@ function pageScene(d, i) {
           64,
           20,
           r === 0 || col === 0,
-          r === 0 ? bases[t] : c,
+          r === 0 ? nativePalettes[t].onAccent : c,
         )
       }
     }
@@ -1149,12 +1195,13 @@ function originalSlide(d, i, interactive) {
 function bulletScene({ d, i, parts, text, rect }) {
   const { v, kind } = d.pages[i],
     t = d.theme,
-    report = t === reportTheme,
+    report = isReportPage(d, i),
     c = colors[t],
     a = accents[t],
     p = panels[t],
-    muted = report ? '#60636a' : c,
-    light = report ? '#d9dde2' : p
+    style = nativePalettes[t],
+    muted = report ? style.muted : c,
+    light = report ? style.line : p
   if (report) {
     text(0, 46, 35, 910, 50, 31, true, c)
     rect(48, 94, 905, 1.3, light)
@@ -1260,10 +1307,13 @@ function localPicture(key) {
 function reportScene({ d, i, parts, text, rect, slots }) {
   const { kind, photo, v } = d.pages[i],
     t = d.theme,
-    a = accents[t],
-    c = colors[t],
-    light = '#d9dde2',
-    muted = '#60636a'
+    style = nativePalettes[t],
+    a = style.accent,
+    c = style.text,
+    panel = style.panel,
+    light = style.line,
+    muted = style.muted,
+    onAccent = style.onAccent
   function picture(key, x = 0, y = 0, w = 1000, h = 562.5) {
     if (truckPics[key])
       parts.push({ type: 'photo', photo: key, x, y, w, h, color: '#ffffff' })
@@ -1321,7 +1371,7 @@ function reportScene({ d, i, parts, text, rect, slots }) {
       text(1 + j * 2, x + 9, 171, 267, 55, 21, true, c)
       text(2 + j * 2, x + 6, 231, 272, 82, 40, true, a)
     }
-    rect(48, 373, 905, 89, '#f3f5f7')
+    rect(48, 373, 905, 89, panel)
     rect(48, 373, 5, 89, a)
     text(7, 72, 391, 858, 64, 21, true, c)
     return true
@@ -1362,9 +1412,9 @@ function reportScene({ d, i, parts, text, rect, slots }) {
       rect(x, 197, 62, 4, a)
       text(padded(j + 1), x, 133, 105, 59, 38, true, a)
     } else {
-      rect(x, 148, step - 23, 56, '#f3f5f7')
+      rect(x, 148, step - 23, 56, panel)
       rect(x, 148, 4, 56, a)
-      text(padded(j + 1), x + 16, 157, 110, 44, 27, true, a)
+      text(padded(j + 1), x + 16, 157, 110, 44, 27, true, onAccent)
     }
     text(j + 1, x + 3, 231, step - 33, 226, 22, false, c)
   }
@@ -1372,7 +1422,10 @@ function reportScene({ d, i, parts, text, rect, slots }) {
 }
 function reportExample() {
   return {
+    template: 'energy-report',
     theme: reportTheme,
+    layoutFamily: REPORT_LAYOUT,
+    layoutVersion: SOLAR_LAYOUT_VERSION,
     pages: [
       page(
         'cover',
@@ -1451,7 +1504,7 @@ function reportExample() {
         '共同确认踏勘日期和试跑线路。',
         '重卡补能项目组',
       ),
-    ],
+    ].map((page) => ({ ...page, scene: REPORT_LAYOUT })),
   }
 }
 
@@ -1758,7 +1811,12 @@ const siteTemplate = (() => {
     const footerLabel = demo ? '选址评估模板 · 演示数据，仅供排版'
       : blank ? '选址评估模板 · 空白待填写'
       : clip(textOr(state.data.project, '未命名项目'), 17) + ' · ' + clip(textOr(state.data.dataDate, textOr(state.data.dataSource, '数据口径待填')), 24)
-    const pages = rawPages.map((p, index) => ({ ...p, footerLabel, notes: notes[index] }))
+    const pages = rawPages.map((p, index) => ({
+      ...p,
+      scene: REPORT_LAYOUT,
+      footerLabel,
+      notes: notes[index],
+    }))
     return { pages, calculations: calc, fields }
   }
 
@@ -1824,7 +1882,12 @@ const siteTemplate = (() => {
     function renderResult() {
       if (view) {
         $('#sitePage').innerHTML = view.pages.map((p, i) => `<option value="${i}" ${i === selected ? 'selected' : ''}>${String(i + 1).padStart(2, '0')} ${esc(i ? p.v[0] : '封面')}</option>`).join('')
-        $('#siteSlide').innerHTML = slide({ theme: reportTheme, pages: view.pages }, selected)
+        $('#siteSlide').innerHTML = slide({
+          theme: reportTheme,
+          layoutFamily: REPORT_LAYOUT,
+          layoutVersion: SOLAR_LAYOUT_VERSION,
+          pages: view.pages,
+        }, selected)
         const c = view.calculations
         const facts = [
           ['综合推荐度', Number.isFinite(c.overall) ? fixed(c.overall, 1) + ' / 10' : '待评'],
@@ -1896,7 +1959,13 @@ const siteTemplate = (() => {
       const next = { ...structuredClone(state), template: 'site', lastTab: tab }
       const pages = view.pages.map((p, index) => ({ ...structuredClone(p), link: { group: 'main', index } }))
       dialog.close()
-      edit({ theme: reportTheme, pages, modelInputs: next })
+      edit({
+        theme: reportTheme,
+        layoutFamily: REPORT_LAYOUT,
+        layoutVersion: SOLAR_LAYOUT_VERSION,
+        pages,
+        modelInputs: next,
+      })
       notify('已生成选址评估 PPT，可在编辑器中继续修改')
     }
     if (down) down.onclick = async () => {
@@ -1904,7 +1973,13 @@ const siteTemplate = (() => {
       down.disabled = true
       try {
         remember()
-        await download({ theme: reportTheme, pages: structuredClone(view.pages), exportName: view.pages[0].v[0] + '-选址评估' })
+        await download({
+          theme: reportTheme,
+          layoutFamily: REPORT_LAYOUT,
+          layoutVersion: SOLAR_LAYOUT_VERSION,
+          pages: structuredClone(view.pages),
+          exportName: view.pages[0].v[0] + '-选址评估',
+        })
       } finally {
         if (down.isConnected) down.disabled = false
       }

@@ -319,7 +319,12 @@ function planView(state) {
   }
   function previewPlan() {
     keepOutline(state)
-    const d = { theme: state.theme, pages: rows.slice() }
+    const d = {
+      theme: state.theme,
+      layoutFamily: 'standard',
+      layoutVersion: SOLAR_LAYOUT_VERSION,
+      pages: rows.slice(),
+    }
     const p = structuredClone(rows[focus])
     if (!text && focus) p.v.splice(1, 3, '要点一', '要点二', '要点三')
     d.pages[focus] = p
@@ -405,6 +410,8 @@ function planView(state) {
     }
     const result = {
       theme: state.theme,
+      layoutFamily: 'standard',
+      layoutVersion: SOLAR_LAYOUT_VERSION,
       id: crypto.randomUUID(),
       pages: structuredClone(rows),
     }

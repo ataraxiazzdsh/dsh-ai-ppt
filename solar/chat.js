@@ -332,6 +332,8 @@ function openSlideChat({
   pages,
   current,
   theme,
+  layoutFamily,
+  layoutVersion,
   office = false,
   apply,
   modelInputs,
@@ -398,7 +400,12 @@ function openSlideChat({
     const temp = pages.slice()
     temp.splice(at, split ? 1 : 0, ...created)
     proof.innerHTML = created
-      .map((p, j) => slide({ theme: result.theme, pages: temp }, at + j))
+      .map((p, j) => slide({
+        theme: result.theme,
+        layoutFamily,
+        layoutVersion,
+        pages: temp,
+      }, at + j))
       .join('')
     confirm.textContent = split
       ? '确认拆成两页'

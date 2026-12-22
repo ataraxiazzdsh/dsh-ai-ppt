@@ -57,6 +57,8 @@ async function run() {
     const result = {
       id: crypto.randomUUID(),
       theme,
+      layoutFamily: 'standard',
+      layoutVersion: SOLAR_LAYOUT_VERSION,
       pages: [
         page('cover', title, '主题分享', ''),
         ...rows.map((r, j) =>
@@ -93,7 +95,7 @@ function normalize(d) {
   d.pages = d.pages.map((p, i) =>
     Array.isArray(p) ? page(!i ? 'cover' : 'list', ...p) : p,
   )
-  return d
+  return normalizeLayout(d)
 }
 function notify(str) {
   const box = $('#toast')
@@ -159,10 +161,10 @@ const styleSelect = (t) =>
 function cards(items, mode) {
   $('.grid').innerHTML =
     items
-      .map(
-        (d, i) =>
-          `<div class="entry"><button class="card">${slide(d, 0)}<b>${esc(d.name || deckLabel(d) || '未命名作品')}</b><small>${esc(d.info || themes[d.theme])}${mode === 'style' ? '' : '　·　' + d.pages.length + ' 页'}</small></button>${mode === 'library' || mode === 'saved' ? '<button class="more" aria-label="更多操作">···</button>' : ''}</div>`,
-      )
+      .map((d, i) => {
+        const preview = normalizeLayout({ ...d })
+        return `<div class="entry"><button class="card">${slide(preview, 0)}<b>${esc(d.name || deckLabel(d) || '未命名作品')}</b><small>${esc(d.info || themes[d.theme])}${mode === 'style' ? '' : '　·　' + d.pages.length + ' 页'}</small></button>${mode === 'library' || mode === 'saved' ? '<button class="more" aria-label="更多操作">···</button>' : ''}</div>`
+      })
       .join('') ||
     '<p>还没有保存的模板，在编辑器中选择「存为模板」即可复用。</p>'
   document.querySelectorAll('.card').forEach(
@@ -171,14 +173,17 @@ function cards(items, mode) {
         const d = items[i]
         if (mode === 'library') edit(d)
         else if (mode === 'style') {
-          if (d.theme === reportTheme) return reportPreview()
           selectedTheme = d.theme
           home()
           $('#topic').focus()
-        } else
+        } else if (mode === 'fixed' && d.template === 'energy-report')
+          reportPreview()
+        else
           edit({
             theme: d.theme,
             nativeTheme: d.nativeTheme,
+            layoutFamily: d.layoutFamily,
+            layoutVersion: d.layoutVersion,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
@@ -200,6 +205,8 @@ function cards(items, mode) {
           edit({
             theme: d.theme,
             nativeTheme: d.nativeTheme,
+            layoutFamily: d.layoutFamily,
+            layoutVersion: d.layoutVersion,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
@@ -237,25 +244,14 @@ function gallery(mode) {
   document
     .querySelectorAll('[data-tab]')
     .forEach((b) => (b.onclick = () => gallery(b.dataset.tab)))
-  const styles = themes.map((name, theme) => ({
-    name,
-    theme,
-    pages: [
-      page(
-        'cover',
-        name,
-        '设计风格   /   ' + padded(theme + 1),
-        '叠页   ·   AI PPT',
-      ),
-    ],
-    info: '用于 AI 创作',
-  }))
-  styles.unshift({
-    ...styles.pop(),
-    pages: [page('cover', '数字能源汇报', '重卡充电站建设方案', '项目组')],
-    info: '充电设备封面 · 红白图文 · 9 种版式',
-  })
-  cards(mode === 'style' ? styles : mode === 'saved' ? saved : presets, mode)
+  cards(
+    mode === 'style'
+      ? styleTemplates()
+      : mode === 'saved'
+        ? saved
+        : fixedTemplates(),
+    mode,
+  )
   if (mode === 'fixed') {
     const offers = Object.entries(finance.tiers)
       .map(
@@ -301,6 +297,8 @@ function templates(mode = 'fixed') {
 function blank() {
   edit({
     theme: selectedTheme,
+    layoutFamily: 'standard',
+    layoutVersion: SOLAR_LAYOUT_VERSION,
     pages: [page('cover', '未命名演示', '点击输入副标题', '汇报人 / 日期')],
   })
 }
@@ -344,7 +342,7 @@ function cleanCopy(raw, limit, modelLimit) {
   return text.replace(/[，、；：,;:]+$/u, '')
 }
 
-function reportPreview(applySales) {
+function reportPreview() {
   const d = reportExample()
   const captions = [
     '封面',
@@ -363,8 +361,8 @@ function reportPreview(applySales) {
  <div class="sampleNav">${captions.map((c, i) => `<button data-sample="${i}">${c}</button>`).join('')}</div>
  <p>参考 4 份汇报稿，采用充电设备背景、白底和红色重点。示例数字仅供排版，外发前请核对内容和素材授权。</p>
  <div class="sampleActions"><button class="secondary" id="saveReport">下载 PowerPoint 模板</button>
- ${applySales ? '' : '<button class="secondary" id="newReport">用于 AI 创作</button><button class="secondary" id="editReport">编辑示例</button>'}
- <button class="primary" id="useReport">${applySales ? '应用此风格' : '制作宣讲稿'}</button></div></div>`,
+ <button class="secondary" id="newReport">用于 AI 创作</button><button class="secondary" id="editReport">编辑示例</button>
+ <button class="primary" id="useReport">制作宣讲稿</button></div></div>`,
   )
   const dialog = $('dialog')
   dialog.classList.add('reportDialog')
@@ -395,19 +393,16 @@ function reportPreview(applySales) {
   }
   $('#useReport').onclick = () => {
     dialog.close()
-    if (applySales) applySales()
-    else salesEditor(false, reportTheme)
+    salesEditor(false, reportTheme)
   }
-  if (!applySales) {
-    $('#newReport').onclick = () => {
-      dialog.close()
-      selectedTheme = reportTheme
-      home()
-      $('#topic').focus()
-    }
-    $('#editReport').onclick = () => {
-      dialog.close()
-      edit(d)
-    }
+  $('#newReport').onclick = () => {
+    dialog.close()
+    selectedTheme = reportTheme
+    home()
+    $('#topic').focus()
+  }
+  $('#editReport').onclick = () => {
+    dialog.close()
+    edit(d)
   }
 }

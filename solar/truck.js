@@ -374,7 +374,12 @@ function pitch(v, theme = 3) {
     '请双方当场约定下一次会面的时间和需要准备的资料。',
   ]
   pages.forEach((p, i) => (p.notes = notes[i]))
-  return { theme, pages }
+  return {
+    theme,
+    layoutFamily: 'standard',
+    layoutVersion: SOLAR_LAYOUT_VERSION,
+    pages,
+  }
 }
 function salesEditor(invest, preferredTheme) {
   const key = invest ? 'station' : 'pitch',
@@ -401,7 +406,7 @@ function salesEditor(invest, preferredTheme) {
   if (!invest) {
     $('#results').insertAdjacentHTML(
       'beforebegin',
-      '<div class="pitchStyle"><label for="pitchTheme">宣讲风格</label><select id="pitchTheme"><option value="6">数字能源汇报</option><option value="3">原版蓝白</option></select><button id="viewReport">预览模板</button></div>',
+      '<div class="pitchStyle"><label for="pitchTheme">宣讲风格</label><select id="pitchTheme"><option value="6">能源红白</option><option value="3">原版蓝白</option></select><button id="viewReport">查看固定模板</button></div>',
     )
     $('#pitchTheme').value = pitchTheme
     $('#pitchTheme').onchange = (e) => {
@@ -409,11 +414,7 @@ function salesEditor(invest, preferredTheme) {
       localStorage.setItem('pitchTheme', pitchTheme)
       update()
     }
-    $('#viewReport').onclick = () =>
-      reportPreview(() => {
-        $('#pitchTheme').value = reportTheme
-        $('#pitchTheme').dispatchEvent(new Event('change'))
-      })
+    $('#viewReport').onclick = () => reportPreview()
   }
   const form = $('#siteForm')
   function render() {

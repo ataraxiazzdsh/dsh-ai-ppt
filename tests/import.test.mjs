@@ -466,7 +466,7 @@ test('原版式在线稿切换全局风格：只重绘配色与背景，保留�
     mode: 'preserve',
     id: '77777777-7777-4777-8777-777777777777',
   })
-  assert.equal(original.theme, 6, '未手动换肤时以数字能源汇报作为新增页面的默认风格')
+  assert.equal(original.theme, 6, '未手动换肤时以能源红白作为转换稿的默认视觉主题')
   assert.equal(nativePaletteFor(original), null, '默认仍保持原稿外观')
   const raw = slide(original, 0, true)
   assert.equal((raw.match(/class="nativeImage"/g) || []).length, 2)

@@ -1,6 +1,6 @@
 {
   "name": "dsh-ai-ppt",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "private": true,
   "description": "叠页 AI PPT · 独立演示编辑器和重卡充电站投资测算",
   "type": "module",
@@ -42,6 +42,6 @@
     "url": "git+https://github.com/ataraxiazzdsh/dsh-ai-ppt.git"
   },
   "scripts": {
-    "test": "node --test tests/package.test.mjs tests/site.test.mjs tests/import.test.mjs"
+    "test": "node --test tests/package.test.mjs tests/site.test.mjs tests/import.test.mjs tests/templates.test.mjs"
   }
 }

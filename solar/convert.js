@@ -236,6 +236,8 @@ const officeOnline = (() => {
         Number.isInteger(options.theme) && themes[options.theme]
           ? options.theme
           : reportTheme,
+      layoutFamily: 'standard',
+      layoutVersion: SOLAR_LAYOUT_VERSION,
       pages,
       assets: { ...(deck.assets || {}) },
       exportName: String(deck.fileName || '导入的演示稿')
@@ -356,6 +358,8 @@ const officeOnline = (() => {
     return {
       id,
       theme,
+      layoutFamily: 'standard',
+      layoutVersion: SOLAR_LAYOUT_VERSION,
       pages,
       exportName: String(deck.fileName || '导入的演示稿')
         .replace(/\.pptx$/i, '')

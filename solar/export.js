@@ -134,7 +134,7 @@ function drawNative(
     )
     sheet.addTable(rows, {
       x: 70 * sx,
-      y: (t === reportTheme ? 126 : 158) * sy,
+      y: (isReportPage(d, i) ? 126 : 158) * sy,
       w: 860 * sx,
       h: 328 * sy,
       colW: [180 * sx, 340 * sx, 340 * sx],
@@ -219,7 +219,7 @@ function drawNative(
         ...(template && o.key !== null ? { placeholder: 'slot' + o.key } : {}),
         ...box,
         fontFace: 'Microsoft YaHei',
-        fontSize: o.size * (t === reportTheme ? 0.93 : 0.9) * scale,
+        fontSize: o.size * (isReportPage(d, i) ? 0.93 : 0.9) * scale,
         bold: o.bold,
         color,
         margin: 0,
@@ -442,7 +442,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
 async function saveReportTemplate(d) {
   const ppt = new PptxGenJS()
   ppt.layout = 'LAYOUT_WIDE'
-  ppt.title = themes[reportTheme]
+  ppt.title = '数字能源汇报'
   ppt.author = '叠页'
   ppt.theme = {
     headFontFace: 'Microsoft YaHei',
