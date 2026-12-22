@@ -9,6 +9,7 @@ const icons = {
   templates: 'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',
   home: 'M3 10 12 3l9 7v11h-7v-7h-4v7H3Z',
   library: 'M2 6h8l2 2h10v12H2Z',
+  tools: 'M4 3h16v18H4ZM8 7h8M8 11h3M8 15h3M15 11v4m-2-2h4',
   file: 'M5 2h9l5 5v15H5ZM9 12h6m-6 4h5',
   page: 'M3 4h18v13H3ZM8 21h8m-4 0v-4',
   style: 'M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z',
@@ -143,7 +144,7 @@ function recent() {
 function frame(view) {
   if (view !== 'edit') window.solarDSH?.leave()
   document.body.classList.toggle('editing', view === 'edit')
-  for (const id of ['home', 'templates', 'library'])
+  for (const id of ['home', 'templates', 'library', 'tools'])
     $('#' + id).className = view === id ? 'active' : ''
   main.innerHTML = '<div class="wrap"></div>'
   window.scrollTo(0, 0)
@@ -309,10 +310,15 @@ function library() {
     $('.empty button').onclick = home
   }
 }
+function toolbox() {
+  frame('tools')
+  investmentTool.mount($('.wrap'))
+}
 for (const [id, f] of Object.entries({
   home,
   templates: () => templates(),
   library,
+  tools: toolbox,
   new: blank,
 })) {
   const b = $('#' + id)

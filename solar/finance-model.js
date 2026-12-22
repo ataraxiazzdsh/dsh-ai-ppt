@@ -229,7 +229,7 @@ function compute(p){
   const beFee=(op[t0].total+dep[t0]+intr[t0])/rev[t0].qy*(1+R.vatS);
   const pGun=C.capacityKw/Math.min(L.loops, Math.max(1, Math.round(R.concurrent*L.loops)));
   const hOcc=R.kwhTrip/pGun;
-  const occupy=R.trips*0.6*hOcc/(L.loops*6);
+  const occupy=tripsDay*0.6*hOcc/(L.loops*6);
 
   const m={
     capex, unitCapex, subtotal, contingency, idc, debt,
