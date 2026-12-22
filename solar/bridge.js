@@ -153,7 +153,7 @@ window.solarDSH = (() => {
           if (pending.has(id))
             send(
               id,
-              '叠页生成任务。请调用 ai_ppt_reply 工具，request 为 ' +
+              'AI PPT 生成任务。请调用 ai_ppt_reply 工具，request 为 ' +
                 id +
                 '，json 为以下结果的 JSON 编码。格式要求为' +
                 format +

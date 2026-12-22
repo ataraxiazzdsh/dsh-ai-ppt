@@ -415,7 +415,7 @@ function styleTemplates() {
         'cover',
         name,
         '纯视觉主题   /   ' + padded(theme + 1),
-        '叠页   ·   AI PPT',
+        '重卡充电站   ·   视觉主题',
       ),
     ],
     info: '仅切换配色与背景',
@@ -628,7 +628,16 @@ function pageScene(d, i) {
       text(padded(j + 1), 70, 177 + 100 * j, 55, 42, 22, true, a)
       text(j + 1, 120, 177 + 100 * j, 359, 92, 20)
     }
-    text('资料配图 · 非项目实景', 510, 472, 300, 30, 14, false, a)
+      text(
+        d.pages[i].customPhoto ? '项目资料 · 用户提供' : '资料配图 · 非项目实景',
+        510,
+        472,
+        300,
+        30,
+        14,
+        false,
+        a,
+      )
   } else if (kind === 'list') {
     for (let j = 0; j < 3; j++) {
       if (j >= slots) break
@@ -1307,6 +1316,13 @@ function bulletScene({ d, i, parts, text, rect }) {
 
 // A shared scene keeps browser, slide show and exported geometry in sync.
 const cachedPictures = new Map()
+function hydratePhotoAssets(d) {
+  if (d?.photos)
+    for (const [key, value] of Object.entries(d.photos))
+      if (key.startsWith('user-photo-') && value?.data)
+        truckPics[key] = { data: value.data, ratio: value.ratio || 16 / 9 }
+  return d
+}
 function localPicture(key) {
   if (!cachedPictures.has(key)) {
     const [prefix, bytes] = truckPics[key].data.split(',')
@@ -1396,7 +1412,16 @@ function reportScene({ d, i, parts, text, rect, slots }) {
       const h = Math.min(319, 461 / image.ratio),
         w = h * image.ratio
       picture(photo, 49 + (461 - w) / 2, 292 - h / 2, w, h)
-      text('资料配图 · 非项目实景', 49, 303 + h / 2, 461, 25, 13, false, muted)
+      text(
+        d.pages[i].customPhoto ? '项目资料 · 用户提供' : '资料配图 · 非项目实景',
+        49,
+        303 + h / 2,
+        461,
+        25,
+        13,
+        false,
+        muted,
+      )
     }
     const x = image ? 540 : 49,
       width = image ? 408 : 900,

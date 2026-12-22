@@ -26,7 +26,7 @@ async function download(d, asFile = false) {
       (d.modelInputs?.tier
         ? deckLabel(d) + '-财务测算' + finance.tiers[d.modelInputs.tier].name
         : deckLabel(d))
-    ppt.author = '叠页'
+    ppt.author = 'AI PPT'
     const backgrounds = await Promise.all(
       [true, false].map(async (cover) => {
         const img = new Image()
@@ -443,7 +443,7 @@ async function saveReportTemplate(d) {
   const ppt = new PptxGenJS()
   ppt.layout = 'LAYOUT_WIDE'
   ppt.title = '数字能源汇报'
-  ppt.author = '叠页'
+  ppt.author = 'AI PPT'
   ppt.theme = {
     headFontFace: 'Microsoft YaHei',
     bodyFontFace: 'Microsoft YaHei',

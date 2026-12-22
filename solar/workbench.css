@@ -1,0 +1,2219 @@
+/* 销售工作台：首页双入口与两条固定引导工作流 */
+main:has(.wfWrap) {
+  padding-left: 3%;
+  padding-right: 3%;
+}
+.wfWrap {
+  max-width: 1080px;
+}
+.wf {
+  --wf-accent: #0e9f8f;
+  --wf-accent-strong: #087c72;
+  --wf-soft: #e9f8f5;
+  --wf-soft-2: #d5f2ec;
+  --wf-ring: #6ce7d8;
+  color: #243b53;
+}
+.wf-invest {
+  --wf-accent: #2f74e8;
+  --wf-accent-strong: #1c56bd;
+  --wf-soft: #edf4ff;
+  --wf-soft-2: #dbe9ff;
+  --wf-ring: #8fc1ff;
+}
+.wf label {
+  padding-left: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+/* 首页 */
+.wfHomeHero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 42px 0 24px;
+}
+.wfHomeHero > div > small {
+  display: block;
+  color: #287c91;
+  font:
+    700 11px/1.2 Arial,
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: 1.7px;
+  margin-bottom: 12px;
+}
+.wfHomeHero h1 {
+  margin: 0;
+  color: #102741;
+  font-size: clamp(35px, 4vw, 48px);
+  line-height: 1.15;
+  letter-spacing: -1.2px;
+  font-weight: 760;
+}
+.wfHomeHero p {
+  margin: 11px 0 0;
+  color: #64788e;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.wfHomeHero > .secondary {
+  flex: none;
+  background: #ffffffc9;
+  border-color: #d7e2ee;
+  color: #294863;
+  padding: 11px 16px;
+  font-size: 13px;
+}
+.wfFlowGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.wfFlowCard {
+  position: relative;
+  isolation: isolate;
+  min-height: 318px;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 27px 28px 25px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: #123154;
+  background: linear-gradient(135deg, #fff, #e7f2ff);
+  border: 1px solid #d4e1f1;
+  box-shadow: 0 16px 36px #173b6514;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease;
+}
+.wfFlowCard:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 44px #173b6524;
+}
+.wfFlowPitch {
+  color: #fff;
+  background-size: cover;
+  background-position: center;
+  border-color: #0c273e;
+  box-shadow: 0 18px 38px #071b3040;
+}
+.wfFlowPitch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(circle at 80% 15%, #25cdbb26, transparent 40%);
+  pointer-events: none;
+}
+.wfFlowInvest {
+  background: linear-gradient(130deg, #ffffff 8%, #e6f2ff 64%, #dcecff);
+}
+.wfFlowChart {
+  position: absolute;
+  z-index: -1;
+  right: -8px;
+  bottom: 4px;
+  width: 48%;
+  opacity: 0.92;
+  pointer-events: none;
+}
+.wfFlowTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.wfFlowNo {
+  display: inline-grid;
+  place-items: center;
+  min-width: 35px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #7de7dc;
+  color: #0a3440;
+  font:
+    800 12px/1 Arial,
+    sans-serif;
+  letter-spacing: 0.4px;
+}
+.wfFlowTop small {
+  color: #9edbd8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.05px;
+}
+.wfFlowInvest .wfFlowNo {
+  background: #2a6ed8;
+  color: #fff;
+}
+.wfFlowInvest .wfFlowTop small {
+  color: #2862ae;
+}
+.wfFlowCard h2 {
+  margin: 21px 0 7px;
+  font-size: 33px;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+.wfFlowPitch h2 {
+  color: #fff;
+}
+.wfFlowInvest h2 {
+  color: #102f57;
+}
+.wfFlowCard > p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  max-width: 83%;
+  font-size: 13px;
+  line-height: 1.72;
+  color: #58718a;
+}
+.wfFlowPitch > p {
+  color: #e5f3f7;
+  max-width: 79%;
+}
+.wfFlowPath {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 4px;
+  margin-top: 19px;
+}
+.wfFlowPath span {
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #ffffffa6;
+  border: 1px solid #c8d9ee;
+  color: #335a84;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.wfFlowPitch .wfFlowPath span {
+  background: #ffffff16;
+  border-color: #ffffff24;
+  color: #d7eff2;
+}
+.wfFlowPath i {
+  color: #8ca3bb;
+  font:
+    400 10px/1 Arial,
+    sans-serif;
+  font-style: normal;
+}
+.wfFlowPitch .wfFlowPath i {
+  color: #7cb8c0;
+}
+.wfFlowCta {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+.wfFlowCta small {
+  color: #768da5;
+  font-size: 11px;
+}
+.wfFlowPitch .wfFlowCta small {
+  color: #a8cbd3;
+}
+.wfFlowCta b {
+  font-size: 14px;
+  color: #1b5fc2;
+  white-space: nowrap;
+}
+.wfFlowPitch .wfFlowCta b {
+  color: #fff;
+}
+.wfHomeNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 14px 3px 0;
+  color: #7a8da1;
+  font-size: 11px;
+}
+.wfHomeNote span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wfHomeNote i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #19b894;
+  box-shadow: 0 0 0 3px #19b89422;
+}
+
+/* 工作流头部与步骤 */
+.wfHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 27px 0 18px;
+}
+.wfBack {
+  padding: 7px 12px;
+  margin: 0 0 14px -5px;
+  color: #536f89;
+  background: #ffffffc7;
+  border: 1px solid #dae5ef;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.wfBack:hover {
+  color: var(--wf-accent-strong);
+  background: #fff;
+}
+.wfHeadTitle > span {
+  color: var(--wf-accent-strong);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.25px;
+}
+.wfHeadTitle h1 {
+  margin: 5px 0 3px;
+  color: #102741;
+  font-size: clamp(29px, 3.2vw, 39px);
+  line-height: 1.18;
+  letter-spacing: -0.7px;
+}
+.wfHeadTitle p {
+  margin: 0;
+  color: #667c93;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.wfHeadActions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.wfHeadActions .secondary {
+  background: #ffffffd4;
+  border-color: #d9e4ee;
+  color: #35526e;
+  padding: 9px 13px;
+  font-size: 12px;
+}
+.wfSteps {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px;
+  margin-bottom: 18px;
+  background: #ffffffde;
+  border: 1px solid #dfe8f1;
+  border-radius: 17px;
+  box-shadow: 0 8px 24px #173a5c0a;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.wfSteps button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 5px;
+  border-radius: 11px;
+  color: #7790a8;
+  background: transparent;
+  white-space: nowrap;
+}
+.wfSteps button:hover {
+  background: #f3f7fa;
+  color: #3c5873;
+}
+.wfSteps button span {
+  width: 25px;
+  height: 25px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef3f7;
+  color: #8196aa;
+  font:
+    700 10px/1 Arial,
+    sans-serif;
+  transition: 0.18s;
+}
+.wfSteps button span svg {
+  width: 13px;
+  height: 13px;
+}
+.wfSteps button b {
+  font-size: 12px;
+  font-weight: 650;
+}
+.wfSteps button.done span {
+  background: var(--wf-soft-2);
+  color: var(--wf-accent-strong);
+}
+.wfSteps button.current {
+  background: var(--wf-soft);
+  color: var(--wf-accent-strong);
+}
+.wfSteps button.current span {
+  background: linear-gradient(145deg, var(--wf-accent), var(--wf-accent-strong));
+  color: #fff;
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--wf-accent) 32%, transparent);
+}
+
+/* 卡片骨架与右侧快照 */
+.wfGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  gap: 19px;
+  align-items: start;
+}
+.wfCard {
+  min-width: 0;
+  padding: 27px 29px 22px;
+  background: #fff;
+  border: 1px solid #e0e9f1;
+  border-radius: 23px;
+  box-shadow: 0 17px 43px #122d4d12;
+}
+.wfCardHead > span {
+  display: block;
+  color: var(--wf-accent-strong);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.2px;
+  margin-bottom: 8px;
+}
+.wfCardHead h2 {
+  display: block;
+  margin: 0 0 8px;
+  color: #112b47;
+  font-size: clamp(22px, 2.2vw, 27px);
+  line-height: 1.32;
+  letter-spacing: -0.3px;
+}
+.wfCardHead p {
+  margin: 0;
+  color: #6b8095;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.wfDemoBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 10px 13px;
+  color: #855511;
+  background: #fff7e7;
+  border: 1px solid #f6e2b9;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.wfDemoBanner span {
+  flex: none;
+  padding: 2px 7px;
+  color: #9a5a06;
+  background: #ffe7b8;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 10px;
+}
+.wfDemoBanner p {
+  margin: 0;
+}
+.wfBody {
+  margin-top: 23px;
+}
+.wfError:empty {
+  display: none;
+}
+.wfError:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 17px;
+  padding: 11px 13px;
+  color: #ae3f22;
+  background: #fff2ed;
+  border: 1px solid #ffd3c1;
+  border-radius: 12px;
+}
+.wfError > span {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+}
+.wfError svg {
+  width: 18px;
+  height: 18px;
+}
+.wfError p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.wfCardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 19px;
+  border-top: 1px solid #edf1f5;
+}
+.wfCardFoot > span {
+  flex: 1;
+  text-align: center;
+  color: #8b9bad;
+  font-size: 11px;
+}
+.wf .secondary {
+  color: #35526e;
+  background: #fff;
+  border: 1px solid #d8e2ec;
+}
+.wf .secondary:hover {
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-color: #bfdbd6;
+}
+.wf .primary {
+  color: #fff;
+  background: linear-gradient(135deg, var(--wf-accent-strong), var(--wf-accent));
+  box-shadow: 0 7px 17px color-mix(in srgb, var(--wf-accent) 27%, transparent);
+}
+.wf .primary:hover {
+  color: #fff;
+  background: linear-gradient(135deg, var(--wf-accent-strong), var(--wf-accent-strong));
+  transform: translateY(-1px);
+}
+.wf #wfPrev,
+.wf #wfNext {
+  min-width: 104px;
+  padding: 11px 17px;
+  font-size: 13px;
+}
+.wf #wfNext {
+  min-width: 131px;
+}
+.wf #wfNext.wfFinish {
+  min-width: 184px;
+}
+.wf #wfPrev:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.wfSide {
+  position: sticky;
+  top: 15px;
+  min-width: 0;
+}
+.wfSidePanel {
+  position: relative;
+  overflow: hidden;
+  padding: 21px 20px 18px;
+  color: #fff;
+  background: linear-gradient(155deg, #09233b, #0c4b56);
+  border-radius: 22px;
+  box-shadow: 0 17px 36px #0b294130;
+}
+.wf-invest .wfSidePanel {
+  background: linear-gradient(155deg, #102a50, #184b8b);
+}
+.wfSidePanel::before {
+  content: '';
+  position: absolute;
+  right: -50px;
+  top: -55px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #68e6d829, transparent 68%);
+  pointer-events: none;
+}
+.wfSideHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.wfSideHead small {
+  display: block;
+  margin-bottom: 5px;
+  color: #8bd9d4;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.15px;
+}
+.wf-invest .wfSideHead small {
+  color: #9fc5ff;
+}
+.wfSideHead b {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+}
+.wfRing {
+  --p: 0;
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--wf-ring) calc(var(--p) * 1%), #ffffff1f 0);
+}
+.wfRing::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #0c3445;
+}
+.wf-invest .wfRing::before {
+  background: #153b69;
+}
+.wfRing span {
+  position: relative;
+  font:
+    700 10px/1 Arial,
+    sans-serif;
+  color: #e8fffb;
+}
+.wfSummary {
+  margin-top: 16px;
+  padding-top: 5px;
+  border-top: 1px solid #ffffff1b;
+}
+.wfSideRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #ffffff12;
+}
+.wfSideRow span {
+  flex: none;
+  color: #9ebdca;
+  font-size: 11px;
+}
+.wf-invest .wfSideRow span {
+  color: #abc4e3;
+}
+.wfSideRow b {
+  min-width: 0;
+  max-width: 67%;
+  text-align: right;
+  color: #f5fbfd;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.wfSideRow.accent b {
+  color: #7dece0;
+  font-weight: 750;
+}
+.wf-invest .wfSideRow.accent b {
+  color: #9dccff;
+}
+.wfSideTip {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 13px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff12;
+}
+.wfSideTip > span {
+  flex: none;
+  display: inline-flex;
+  color: var(--wf-ring);
+  margin-top: 1px;
+}
+.wfSideTip svg {
+  width: 17px;
+  height: 17px;
+}
+.wfSideTip b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: #f6fdff;
+}
+.wfSideTip p {
+  margin: 0;
+  color: #bfd4df;
+  font-size: 11px;
+  line-height: 1.68;
+}
+.wfSideFootnote {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff18;
+  color: #8eabb9;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* 表单控件 */
+.wfField {
+  display: block;
+  min-width: 0;
+  padding: 0;
+}
+.wfFieldLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: #2f4862;
+  font-size: 12px;
+  font-weight: 700;
+}
+.wfFieldLabel em {
+  flex: none;
+  padding: 2px 6px;
+  color: #98600c;
+  background: #fff2d7;
+  border-radius: 5px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.wfFieldLabel em.optional {
+  color: #768ba0;
+  background: #eef3f7;
+}
+.wfControl {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0;
+  gap: 0;
+  color: #17324e;
+  background: #f8fafc;
+  border: 1px solid #dce6ef;
+  border-radius: 11px;
+  transition:
+    border-color 0.16s,
+    box-shadow 0.16s,
+    background 0.16s;
+}
+.wfControl:focus-within {
+  background: #fff;
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-accent) 12%, transparent);
+}
+.wfControl input,
+.wfControl textarea,
+.wfControl select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  color: #16314d;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wfControl textarea {
+  min-height: 70px;
+  line-height: 1.62;
+  resize: vertical;
+}
+.wfControl input::placeholder,
+.wfControl textarea::placeholder {
+  color: #a0afbd;
+}
+.wfUnit {
+  flex: none;
+  padding: 0 12px 0 5px;
+  color: #6f8499;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wfPrefix {
+  flex: none;
+  padding-left: 12px;
+  color: #6f8499;
+  font-style: normal;
+  font-size: 13px;
+}
+.wfField > small {
+  display: block;
+  margin-top: 6px;
+  color: #8394a6;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wfFieldGrid {
+  display: grid;
+  gap: 16px;
+  margin-top: 17px;
+}
+.wfFieldGrid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wfFieldGrid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wfFieldGrid.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.wfField.wide {
+  grid-column: 1 / -1;
+}
+.wfSectionLabel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 10px;
+}
+.wfSectionLabel:first-child {
+  margin-top: 0;
+}
+.wfSectionLabel span {
+  color: #213d5a;
+  font-size: 13px;
+  font-weight: 750;
+}
+.wfSectionLabel small {
+  color: #8698aa;
+  font-size: 11px;
+  text-align: right;
+  line-height: 1.5;
+}
+.wfInlineNote {
+  margin: 14px 0 0;
+  color: #7c8fa3;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* 角色、场景与配置选择 */
+.wfRoleGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.wfRole {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 14px 14px;
+  text-align: left;
+  color: #29435d;
+  background: #f8fafc;
+  border: 1.5px solid #e0e8f0;
+  border-radius: 15px;
+}
+.wfRole:hover {
+  color: #29435d;
+  background: #fff;
+  border-color: #b8cfe2;
+  transform: translateY(-2px);
+}
+.wfRole.on {
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-accent) 11%, transparent);
+}
+.wfRoleIcon {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  color: #235c94;
+  background: #e8f1fa;
+  border-radius: 10px;
+}
+.wfRoleIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.wfRole.on .wfRoleIcon {
+  color: #fff;
+  background: linear-gradient(140deg, var(--wf-accent), var(--wf-accent-strong));
+}
+.wfRoleText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wfRoleText small {
+  color: var(--wf-accent-strong);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.4px;
+}
+.wfRoleText b {
+  color: #17324f;
+  font-size: 16px;
+}
+.wfRoleText em {
+  color: #6c8095;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.55;
+}
+.wfChoiceCheck {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  border: 1.5px solid #cbd7e2;
+  border-radius: 50%;
+}
+.wfChoiceCheck svg {
+  width: 11px;
+  height: 11px;
+}
+.wfRole.on .wfChoiceCheck,
+.wfScenario.on .wfChoiceCheck,
+.wfPreset.on .wfChoiceCheck {
+  color: #fff;
+  background: var(--wf-accent);
+  border-color: var(--wf-accent);
+}
+.wfScenarioGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.wfScenario {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 38px 12px 14px;
+  text-align: left;
+  color: #29435d;
+  background: #f8fafc;
+  border: 1.5px solid #e0e8f0;
+  border-radius: 13px;
+}
+.wfScenario:hover {
+  color: #29435d;
+  background: #fff;
+  border-color: #b8cfe2;
+}
+.wfScenario.on {
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+}
+.wfScenario b {
+  color: #193753;
+  font-size: 14px;
+}
+.wfScenario small {
+  color: #74889c;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wfScenario .wfChoiceCheck {
+  top: 13px;
+  right: 12px;
+}
+.wfPromptBlock {
+  margin-top: 21px;
+  padding-top: 17px;
+  border-top: 1px dashed #dfe8f0;
+}
+.wfChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+.wfChips button {
+  padding: 6px 11px;
+  color: #536b83;
+  background: #fff;
+  border: 1px solid #dbe5ee;
+  border-radius: 999px;
+  font-size: 11px;
+}
+.wfChips button:hover {
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-color: #b6d9d3;
+}
+.wfChips button.on {
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+  font-weight: 650;
+}
+.wfBigNumbers {
+  display: grid;
+  gap: 13px;
+}
+.wfBigNumbers.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wfBigNumbers.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wfBigNumber {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 17px 16px 15px;
+  color: inherit;
+  background: linear-gradient(155deg, #fbfdff, #f3f8fb);
+  border: 1px solid #dde7f0;
+  border-radius: 16px;
+}
+.wfBigIcon {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-radius: 10px;
+}
+.wfBigIcon svg {
+  width: 19px;
+  height: 19px;
+}
+.wfBigNumber .wfFieldLabel {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+.wfBigNumber > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 9px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #c9d8e6;
+  transition: border-color 0.16s;
+}
+.wfBigNumber > div:focus-within {
+  border-color: var(--wf-accent);
+}
+.wfBigNumber input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: #102d4a;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 28px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.5px;
+}
+.wfBigNumbers.three .wfBigNumber {
+  padding-left: 13px;
+  padding-right: 13px;
+}
+.wfBigNumbers.three .wfBigNumber input {
+  font-size: 23px;
+}
+.wfBigNumber input::placeholder {
+  color: #b2bfcd;
+  font-weight: 500;
+  font-size: 0.72em;
+  letter-spacing: 0;
+}
+.wfBigNumber > div > i {
+  flex: none;
+  color: #698198;
+  font-size: 11px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.wfBigNumber > small {
+  color: #7c8fa3;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.wfQuickPick {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+}
+.wfQuickPick > span {
+  flex: none;
+  color: #7e91a4;
+  font-size: 11px;
+}
+.wfQuickPick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wfQuickPick button {
+  padding: 5px 10px;
+  color: #49657f;
+  background: #f8fafc;
+  border: 1px solid #dce6ef;
+  border-radius: 8px;
+  font-size: 11px;
+}
+.wfQuickPick button:hover,
+.wfQuickPick button.on {
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+}
+.wfCalcCallout {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 17px;
+  padding: 15px 17px;
+  background: linear-gradient(125deg, var(--wf-soft), #f9fcff);
+  border: 1px solid color-mix(in srgb, var(--wf-accent) 25%, #e5edf5);
+  border-radius: 15px;
+}
+.wfCalcIcon {
+  width: 41px;
+  height: 41px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, var(--wf-accent), var(--wf-accent-strong));
+  border-radius: 12px;
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--wf-accent) 24%, transparent);
+}
+.wfCalcIcon svg {
+  width: 21px;
+  height: 21px;
+}
+.wfCalcCallout small {
+  display: block;
+  margin-bottom: 3px;
+  color: #607e96;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+}
+.wfCalcCallout b {
+  display: block;
+  color: var(--wf-accent-strong);
+  font-size: 21px;
+  line-height: 1.25;
+}
+.wfCalcCallout b i {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+.wfCalcCallout p {
+  margin: 3px 0 0;
+  color: #70879c;
+  font-size: 11px;
+}
+.wfTextBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 4px 0;
+  color: var(--wf-accent-strong);
+  background: transparent;
+  border-radius: 0;
+  font-size: 12px;
+  font-weight: 650;
+}
+.wfTextBtn:hover {
+  color: var(--wf-accent-strong);
+  background: transparent;
+  text-decoration: underline;
+}
+.wfTextBtn svg {
+  width: 15px;
+  height: 15px;
+}
+.wfPresetGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.wfPreset {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 14px;
+  text-align: left;
+  color: #2c4762;
+  background: #f8fafc;
+  border: 1.5px solid #dde7f0;
+  border-radius: 15px;
+}
+.wfPreset:hover {
+  color: #2c4762;
+  background: #fff;
+  border-color: #b6cde0;
+  transform: translateY(-1px);
+}
+.wfPreset.on {
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-accent) 10%, transparent);
+}
+.wfPreset > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.wfPreset > span small {
+  padding: 3px 7px;
+  color: var(--wf-accent-strong);
+  background: #ffffffb8;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.wfPreset > span i {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: transparent;
+  border: 1.5px solid #cbd7e2;
+  border-radius: 50%;
+}
+.wfPreset > span i svg {
+  width: 10px;
+  height: 10px;
+}
+.wfPreset > b {
+  margin-bottom: 4px;
+  color: #16324f;
+  font-size: 16px;
+}
+.wfPreset > em {
+  margin-bottom: 10px;
+  color: #71869b;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1.55;
+}
+.wfPreset > div {
+  margin-top: auto;
+  padding-top: 9px;
+  color: #54708b;
+  border-top: 1px dashed #cedbe7;
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+.wfPreset > div strong {
+  color: var(--wf-accent-strong);
+  font-size: 12px;
+}
+.wfCustomConfig {
+  margin-top: 16px;
+  padding: 17px 16px 18px;
+  background: #f8fafc;
+  border: 1px dashed #c8d8e6;
+  border-radius: 15px;
+}
+.wfCustomConfig .wfFieldGrid {
+  margin-top: 0;
+}
+.wfChosenSpec {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--wf-soft);
+  border: 1px solid color-mix(in srgb, var(--wf-accent) 24%, transparent);
+  border-radius: 13px;
+}
+.wfChosenSpec > span {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--wf-accent);
+  border-radius: 50%;
+}
+.wfChosenSpec svg {
+  width: 15px;
+  height: 15px;
+}
+.wfChosenSpec b {
+  display: block;
+  color: #173e59;
+  font-size: 12px;
+}
+.wfChosenSpec p {
+  margin: 3px 0 0;
+  color: #5e7a92;
+  font-size: 11px;
+}
+
+/* 投资测算表单 */
+.wfLeadLine {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 16px;
+  padding: 13px 15px;
+  color: #49657e;
+  background: linear-gradient(120deg, var(--wf-soft), #f8fbff);
+  border-radius: 14px;
+}
+.wfLeadLine > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  color: var(--wf-accent-strong);
+  background: #ffffffc7;
+  border-radius: 9px;
+}
+.wfLeadLine svg {
+  width: 17px;
+  height: 17px;
+}
+.wfLeadLine p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.wfFormSection {
+  margin-top: 16px;
+  padding: 17px 16px 18px;
+  background: #fff;
+  border: 1px solid #e0e8f1;
+  border-radius: 16px;
+}
+.wfFormSection.subtle {
+  background: #f9fbfd;
+}
+.wfFormSectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.wfFormSectionHead b {
+  color: #1d3a57;
+  font-size: 13px;
+}
+.wfFormSectionHead small {
+  color: #8194a7;
+  font-size: 11px;
+  text-align: right;
+}
+.wfFormSection .wfFieldGrid {
+  margin-top: 0;
+}
+.wfFormSection .wfTextBtn {
+  margin: 13px 0 0;
+}
+.wfDetails {
+  margin-top: 16px;
+  background: #f9fbfd;
+  border: 1px solid #e0e8f1;
+  border-radius: 15px;
+}
+.wfDetails summary {
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.wfDetails summary > span {
+  display: inline;
+  color: #29465f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.wfDetails summary small {
+  display: block;
+  margin: 4px 0 0 16px;
+  color: #8295a8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wfSwitch {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 16px 14px;
+  padding: 11px 12px;
+  background: #fff;
+  border: 1px solid #e4ebf2;
+  border-radius: 11px;
+}
+.wfSwitch input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--wf-accent);
+}
+.wfSwitch span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wfSwitch b {
+  color: #29455e;
+  font-size: 12px;
+}
+.wfSwitch small {
+  color: #8294a7;
+  font-size: 10.5px;
+}
+.wfScenarioInputs {
+  margin: 0;
+  padding: 3px 16px 17px;
+}
+.wfDetailsHint {
+  margin: -2px 16px 15px;
+  padding: 10px 12px;
+  color: #658097;
+  background: #fff;
+  border: 1px solid #e4ebf2;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.wfMoneyHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.wfMoneyHead > div:first-child span {
+  display: block;
+  color: #1d3a57;
+  font-size: 13px;
+  font-weight: 750;
+}
+.wfMoneyHead > div:first-child small {
+  display: block;
+  margin-top: 3px;
+  color: #8395a8;
+  font-size: 11px;
+}
+.wfTotalPill {
+  flex: none;
+  padding: 8px 13px;
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border: 1px solid color-mix(in srgb, var(--wf-accent) 20%, transparent);
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.wfTotalPill b {
+  margin: 0 2px;
+  font-size: 18px;
+  letter-spacing: -0.3px;
+}
+.wfMoneyList {
+  display: grid;
+  gap: 9px;
+}
+.wfMoneyRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0;
+  padding: 11px 13px;
+  color: inherit;
+  background: #fbfdff;
+  border: 1px solid #e3ebf2;
+  border-radius: 13px;
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+.wfMoneyRow:focus-within {
+  background: #fff;
+  border-color: var(--wf-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--wf-accent) 9%, transparent);
+}
+.wfMoneyIcon {
+  width: 31px;
+  height: 31px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-radius: 9px;
+}
+.wfMoneyIcon svg {
+  width: 16px;
+  height: 16px;
+}
+.wfMoneyText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.wfMoneyText b {
+  color: #213d59;
+  font-size: 13px;
+}
+.wfMoneyText small {
+  color: #7f92a5;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.wfMoneyInput {
+  width: 138px;
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.wfMoneyInput input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px;
+  color: #143150;
+  background: transparent;
+  border: 0;
+  border-bottom: 1.5px solid #c8d7e5;
+  outline: none;
+  text-align: right;
+  font-size: 18px;
+  font-weight: 750;
+}
+.wfMoneyInput input:focus {
+  border-color: var(--wf-accent);
+}
+.wfMoneyInput input::placeholder {
+  color: #b2bfcc;
+  font-weight: 500;
+}
+.wfMoneyInput i {
+  flex: none;
+  color: #70879d;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* 上传资料 */
+.wfUploadIntro {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 13px;
+  padding: 14px;
+  background: linear-gradient(120deg, var(--wf-soft), #fbfdff);
+  border: 1px solid #e1eaf2;
+  border-radius: 15px;
+}
+.wfUploadBadge {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, var(--wf-accent), var(--wf-accent-strong));
+  border-radius: 11px;
+}
+.wfUploadBadge svg {
+  width: 19px;
+  height: 19px;
+}
+.wfUploadIntro b {
+  display: block;
+  color: #1c3a56;
+  font-size: 13px;
+}
+.wfUploadIntro p {
+  margin: 4px 0 0;
+  color: #6b8298;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.wf .wfDrop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 20px;
+  color: inherit;
+  background: #f8fafc;
+  border: 1.7px dashed #b8cde0;
+  border-radius: 17px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.wfDrop:hover,
+.wfDrop.drag {
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+}
+.wfDrop.busy {
+  opacity: 0.65;
+  pointer-events: none;
+}
+.wfDrop > span {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 9px;
+  color: var(--wf-accent-strong);
+  background: #fff;
+  border: 1px solid #dbe7f1;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px #19385a0d;
+}
+.wfDrop > span svg {
+  width: 21px;
+  height: 21px;
+}
+.wfDrop > b {
+  color: #27445f;
+  font-size: 13px;
+}
+.wfDrop > small {
+  margin-top: 6px;
+  color: #7c90a4;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.wfDrop > em {
+  margin-top: 5px;
+  color: #9aabba;
+  font-size: 10px;
+  font-style: normal;
+}
+.wfAttList {
+  margin-top: 18px;
+}
+.wfAttGrid {
+  display: grid;
+  gap: 9px;
+}
+.wfAttCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 38px 9px 9px;
+  background: #fbfdff;
+  border: 1px solid #e0e9f1;
+  border-radius: 13px;
+}
+.wfAttCard img {
+  width: 70px;
+  height: 53px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #eaf0f6;
+}
+.wfAttCard > div {
+  min-width: 0;
+  flex: 1;
+}
+.wfAttCard b {
+  display: block;
+  overflow: hidden;
+  color: #29445f;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wfAttCard small {
+  display: block;
+  margin-top: 3px;
+  color: #8496a8;
+  font-size: 10px;
+}
+.wfAttCard div > span {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 6px;
+  color: var(--wf-accent-strong);
+  background: var(--wf-soft);
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 650;
+}
+.wfFileIcon {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+  color: #255f9e;
+  background: #eaf3fc;
+  border-radius: 9px;
+  font:
+    750 9px/1 Arial,
+    sans-serif;
+  letter-spacing: 0.2px;
+}
+.wfFileIcon i {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  display: inline-flex;
+  color: #5a87b6;
+}
+.wfFileIcon svg {
+  width: 16px;
+  height: 16px;
+}
+.wfAttCard > button {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #889aab;
+  background: transparent;
+  border-radius: 50%;
+  font-size: 17px;
+  line-height: 1;
+}
+.wfAttCard > button:hover {
+  color: #bb3b24;
+  background: #ffede8;
+}
+.wfPrivacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 15px 0 0;
+  padding: 10px 12px;
+  color: #7e91a4;
+  background: #f8fafc;
+  border-radius: 10px;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+.wfPrivacy svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--wf-accent-strong);
+}
+
+/* 宣讲预览 */
+.wfThemePicker {
+  margin-bottom: 17px;
+}
+.wfThemePicker > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+.wfThemePicker > div:first-child span {
+  color: #24415d;
+  font-size: 13px;
+  font-weight: 750;
+}
+.wfThemePicker > div:first-child small {
+  color: #8597a9;
+  font-size: 10.5px;
+}
+.wfThemeOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.wfThemeOptions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 11px;
+  color: #31506c;
+  background: #f8fafc;
+  border: 1.5px solid #dde7f0;
+  border-radius: 13px;
+  text-align: left;
+}
+.wfThemeOptions button:hover {
+  color: #31506c;
+  background: #fff;
+  border-color: #b6cce0;
+}
+.wfThemeOptions button.on {
+  background: var(--wf-soft);
+  border-color: var(--wf-accent);
+}
+.wfThemeDot {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: block;
+  border-radius: 9px;
+  border: 1px solid #d5dfe9;
+  box-shadow: inset 0 0 0 3px #fff2;
+}
+.wfThemeDot.t6 {
+  background: linear-gradient(135deg, #fff 0 53%, #c8102e 53%);
+}
+.wfThemeDot.t3 {
+  background: linear-gradient(135deg, #0b2f64 0 53%, #2e8be6 53%);
+}
+.wfThemeOptions button > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.wfThemeOptions b {
+  color: #213e5b;
+  font-size: 12px;
+}
+.wfThemeOptions small {
+  overflow: hidden;
+  color: #7c8fa2;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wfThemeOptions em {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--wf-accent-strong);
+}
+.wfThemeOptions em svg {
+  width: 16px;
+  height: 16px;
+}
+.wfPreviewFrame {
+  overflow: hidden;
+  margin-bottom: 17px;
+  background: #dbe6f1;
+  border: 1px solid #d6e1ec;
+  border-radius: 15px;
+  box-shadow: 0 15px 32px #1534521f;
+}
+.wfPreviewFrame .slide {
+  border-radius: 0;
+  box-shadow: none;
+}
+.wfReviewGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  margin-bottom: 19px;
+  background: #dfe8f1;
+  border: 1px solid #dfe8f1;
+  border-radius: 13px;
+}
+.wfReviewGrid > div {
+  min-width: 0;
+  padding: 10px 11px;
+  background: #f9fbfd;
+}
+.wfReviewGrid small {
+  display: block;
+  margin-bottom: 4px;
+  color: #8194a7;
+  font-size: 9.5px;
+}
+.wfReviewGrid b {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #253f59;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.wfOutline {
+  margin-top: 2px;
+}
+.wfOutlineGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 19px;
+}
+.wfOutlineGrid > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid #ecf1f6;
+}
+.wfOutlineGrid i {
+  flex: none;
+  width: 20px;
+  color: var(--wf-accent-strong);
+  font:
+    750 10px/1.7 Arial,
+    sans-serif;
+  font-style: normal;
+}
+.wfOutlineGrid b {
+  color: #405973;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.wfAssetNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 17px;
+  padding: 11px 13px;
+  color: #71869a;
+  background: #f8fafc;
+  border: 1px solid #e5ecf3;
+  border-radius: 12px;
+}
+.wfAssetNote > span {
+  flex: none;
+  display: inline-flex;
+  margin-top: 1px;
+  color: var(--wf-accent-strong);
+}
+.wfAssetNote svg {
+  width: 16px;
+  height: 16px;
+}
+.wfAssetNote p {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+
+/* 测算结果预览 */
+.wfResultHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+  padding: 13px 15px;
+  background: linear-gradient(120deg, var(--wf-soft), #f9fcff);
+  border: 1px solid color-mix(in srgb, var(--wf-accent) 23%, #e4edf5);
+  border-radius: 15px;
+}
+.wfResultSeal {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(140deg, var(--wf-accent), var(--wf-accent-strong));
+  border-radius: 50%;
+}
+.wfResultSeal svg {
+  width: 19px;
+  height: 19px;
+}
+.wfResultHead b {
+  display: block;
+  color: #173b5c;
+  font-size: 14px;
+}
+.wfResultHead p {
+  margin: 3px 0 0;
+  color: #688198;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.wfTargetStrip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 13px;
+}
+.wfTargetStrip > div {
+  min-width: 0;
+  padding: 12px 12px 11px;
+  background: #f7fafc;
+  border: 1px solid #e1e9f1;
+  border-radius: 13px;
+}
+.wfTargetStrip small {
+  display: block;
+  margin-bottom: 5px;
+  color: #7a90a4;
+  font-size: 9.5px;
+}
+.wfTargetStrip b {
+  display: block;
+  color: #193a59;
+  font-size: 18px;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+}
+.wfTargetStrip span {
+  display: block;
+  margin-top: 4px;
+  color: #86a2bc;
+  font-size: 9px;
+}
+.wfTargetStrip .highlight {
+  background: linear-gradient(140deg, #102d50, #1a5a95);
+  border-color: transparent;
+  box-shadow: 0 7px 16px #143c652b;
+}
+.wfTargetStrip .highlight small {
+  color: #a9d0fb;
+}
+.wfTargetStrip .highlight b {
+  color: #fff;
+  font-size: 21px;
+}
+.wfInvestResult {
+  padding: 16px 16px 13px;
+  background: #f9fbfd;
+  border: 1px solid #e0e9f1;
+  border-radius: 16px;
+}
+.wfInvestResult .reportTag {
+  margin-bottom: 7px;
+  color: var(--wf-accent-strong);
+}
+.wfInvestResult h2 {
+  margin: 0 0 12px;
+  color: #163453;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.wfInvestResult .kpiGrid {
+  margin: 12px 0 13px;
+  border-radius: 12px;
+  background: #234a72;
+}
+.wfInvestResult .kpiGrid div {
+  padding: 11px 13px;
+  background: #123353;
+}
+.wfInvestResult .kpiGrid strong {
+  font-size: 19px;
+}
+.wfInvestResult .riskCard {
+  margin-bottom: 12px;
+  padding: 11px 13px;
+  font-size: 11px;
+}
+.wfInvestResult .riskCard b {
+  font-size: 12px;
+}
+.wfInvestResult .riskCard p {
+  margin: 4px 0 0;
+  line-height: 1.65;
+}
+.wfInvestResult .economics {
+  font-size: 11px;
+}
+.wfInvestResult .economics td,
+.wfInvestResult .economics th {
+  padding: 7px 4px;
+}
+.wfInvestResult details {
+  margin-top: 10px;
+  color: #637b92;
+  font-size: 11px;
+}
+.wfInvestResult details summary {
+  cursor: pointer;
+  color: var(--wf-accent-strong);
+  font-weight: 650;
+}
+.wfInvestResult details p {
+  line-height: 1.7;
+}
+.wfResultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 15px 0 0;
+}
+.wfResultActions button {
+  padding: 9px 12px;
+  font-size: 11px;
+}
+
+@media (max-width: 1080px) {
+  .wfGrid {
+    grid-template-columns: 1fr;
+  }
+  .wfSide {
+    position: static;
+  }
+  .wfSidePanel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 22px;
+  }
+  .wfSideHead,
+  .wfSummary {
+    grid-column: 1;
+  }
+  .wfSideTip {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+    align-self: start;
+  }
+  .wfSideFootnote {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 880px) {
+  .wfFlowGrid {
+    grid-template-columns: 1fr;
+  }
+  .wfFlowCard {
+    min-height: 286px;
+  }
+  .wfHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wfHeadActions {
+    align-self: flex-end;
+    margin-top: -6px;
+  }
+  .wfSteps {
+    justify-content: flex-start;
+  }
+  .wfSteps button {
+    flex: 0 0 auto;
+    min-width: 74px;
+  }
+  .wfCard {
+    padding: 23px 20px 19px;
+  }
+}
+@media (max-width: 680px) {
+  .wfHomeHero {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 28px;
+  }
+  .wfRoleGrid {
+    grid-template-columns: 1fr;
+  }
+  .wfRole {
+    flex-direction: row;
+    align-items: center;
+  }
+  .wfRoleText {
+    flex: 1;
+  }
+  .wfRole .wfChoiceCheck {
+    position: static;
+    margin-left: auto;
+  }
+  .wfFieldGrid.two,
+  .wfFieldGrid.three,
+  .wfFieldGrid.four,
+  .wfBigNumbers.two,
+  .wfBigNumbers.three,
+  .wfScenarioGrid,
+  .wfPresetGrid,
+  .wfThemeOptions {
+    grid-template-columns: 1fr;
+  }
+  .wfReviewGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wfOutlineGrid {
+    grid-template-columns: 1fr;
+  }
+  .wfTargetStrip {
+    grid-template-columns: 1fr;
+  }
+  .wfCardFoot {
+    flex-wrap: wrap;
+  }
+  .wfCardFoot > span {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .wfSidePanel {
+    display: block;
+  }
+  .wfSideTip {
+    margin-top: 15px;
+  }
+  .wfMoneyHead {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .wfMoneyText small {
+    display: none;
+  }
+  .wfMoneyInput {
+    width: 112px;
+  }
+  .wfSectionLabel {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .wfSectionLabel small {
+    text-align: left;
+  }
+}

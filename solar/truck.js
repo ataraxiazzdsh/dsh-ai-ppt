@@ -1,5 +1,5 @@
 const fnum = (x, dec = 2) =>
-  Number(x.toFixed(dec)).toLocaleString('en-US', { maximumFractionDigits: dec })
+  Number(x).toLocaleString('en-US', { maximumFractionDigits: dec })
 const siteSample = {
   name: '示范物流园重卡充电站',
   place: '示范物流园北门',
@@ -56,15 +56,31 @@ const salesData = {
 }
 function truckHome() {
   $('#trucks').innerHTML =
-    `<div class="truckTop"><div><small>HEAVY TRUCK　/　CHARGING</small><h1>重卡充电桩销售编辑器</h1></div><button id="resources" class="secondary">参考资料与口径 ↗</button></div>
- <div class="truckCards"><button id="sales" class="entryPoint"><small>01　客户交流</small><strong>宣讲汇报材料</strong><span>车队 · 园区业主 · 场站运营商</span><b>制作宣讲　→</b></button>
- <button id="investment" class="entryPoint"><small>02　内部投决</small><strong>单站投资方案</strong><span>单站初筛 · 财务模型 · 导入 Excel</span><b>进入测算　→</b><svg viewBox="0 0 200 180" fill="none"><path d="M0 145H200M0 105H200M0 65H200M0 25H200" stroke="#bfd6ef" stroke-dasharray="3 5"/><path d="M0 150 60 96 96 113 170 37 200 54V180H0Z" fill="#bfd9ff"/><path d="M0 150 60 96 96 113 170 37 200 54" stroke="#2864ce" stroke-width="4"/><circle cx="170" cy="37" r="7" fill="white" stroke="#2864ce" stroke-width="4"/></svg></button></div>`
+    `<div class="wfHomeHero"><div><small>HEAVY TRUCK CHARGING　/　SALES WORKBENCH</small><h1>销售工作台</h1><p>两条固定工作流，按顺序补齐信息。不用一次填完，也不会漏掉关键判断。</p></div><button id="resources" class="secondary">参考资料与口径 ↗</button></div>
+ <div class="wfFlowGrid">
+  <button id="sales" class="wfFlowCard wfFlowPitch">
+   <div class="wfFlowTop"><span class="wfFlowNo">01</span><small>固定工作流　·　客户交流</small></div>
+   <h2>制作宣讲</h2>
+   <p>把一次客户拜访，整理成有逻辑、有数据、有讲稿的 9 页方案。</p>
+   <div class="wfFlowPath"><span>定对象</span><i>→</i><span>聊场景</span><i>→</i><span>算需求</span><i>→</i><span>配方案</span><i>→</i><span>补资料</span><i>→</i><span>预览</span></div>
+   <div class="wfFlowCta"><small>6 步引导　·　约 3–5 分钟</small><b>开始制作　→</b></div>
+  </button>
+  <button id="investment" class="wfFlowCard wfFlowInvest">
+   <svg class="wfFlowChart" viewBox="0 0 260 190" fill="none" aria-hidden="true"><path d="M0 154H260M0 111H260M0 68H260M0 25H260" stroke="#bfd6ef" stroke-dasharray="3 5"/><path d="M0 160 72 109 116 125 202 40 240 55V190H0Z" fill="#bfd9ff" opacity=".8"/><path d="M0 160 72 109 116 125 202 40 240 55" stroke="#2864ce" stroke-width="4"/><circle cx="202" cy="40" r="7" fill="white" stroke="#2864ce" stroke-width="4"/></svg>
+   <div class="wfFlowTop"><span class="wfFlowNo">02</span><small>固定工作流　·　内部投决</small></div>
+   <h2>进入测算</h2>
+   <p>先看清站点怎么建，再逐步补车流、投资和费用，边填边看几年回本、需要绑定多少辆车。</p>
+   <div class="wfFlowPath"><span>项目</span><i>→</i><span>场地</span><i>→</i><span>配置</span><i>→</i><span>车流</span><i>→</i><span>投资</span><i>→</i><span>费用</span><i>→</i><span>依据</span><i>→</i><span>测算</span></div>
+   <div class="wfFlowCta"><small>8 步引导　·　自动计算　·　可生成 12 页投决稿</small><b>开始测算　→</b></div>
+  </button>
+ </div>
+ <div class="wfHomeNote"><span><i></i>数据只保存在当前本机</span><span>每一步都可以返回修改，已填内容会自动保存为草稿</span></div>`
   $('#sales').style.backgroundImage =
     'linear-gradient(90deg,#061a30f5,#061a3066 66%,transparent),url(' +
     truckPics.truck.data +
     ')'
-  $('#sales').onclick = () => salesEditor(false)
-  $('#investment').onclick = () => salesEditor(true)
+  $('#sales').onclick = () => guidedWorkflow('pitch')
+  $('#investment').onclick = () => guidedWorkflow('invest')
   $('#resources').onclick = () =>
     modal(
       '资料来源与使用范围',
@@ -381,7 +397,7 @@ function pitch(v, theme = 3) {
     pages,
   }
 }
-function salesEditor(invest, preferredTheme) {
+function legacySalesEditor(invest, preferredTheme) {
   const key = invest ? 'station' : 'pitch',
     groups = invest ? investmentGroups : salesGroups
   const sample = invest ? siteSample : salesData

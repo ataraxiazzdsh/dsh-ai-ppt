@@ -96,7 +96,7 @@ function normalize(d) {
   d.pages = d.pages.map((p, i) =>
     Array.isArray(p) ? page(!i ? 'cover' : 'list', ...p) : p,
   )
-  return normalizeLayout(d)
+  return hydratePhotoAssets(normalizeLayout(d))
 }
 function notify(str) {
   const box = $('#toast')
@@ -396,7 +396,7 @@ function reportPreview() {
   }
   $('#useReport').onclick = () => {
     dialog.close()
-    salesEditor(false, reportTheme)
+    guidedWorkflow('pitch', { theme: reportTheme })
   }
   $('#newReport').onclick = () => {
     dialog.close()
