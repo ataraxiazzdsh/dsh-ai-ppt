@@ -696,3 +696,142 @@ test('保真 PPTX 导出使用当前全局风格，图片和可编辑对象不�
   assert.equal(report.tables[0].cells[1][0].options.fill.color, 'F3F5F7')
   assert.equal(report.texts[0].options.color, '1D1D1A')
 })
+
+const reportChart = {
+  type: 'chart',
+  x: 74,
+  y: 151,
+  w: 851,
+  h: 238,
+  chartType: 'column',
+  grouping: 'clustered',
+  categories: ['充电设备', '配电与接入', '土建工程', '前期及其他'],
+  series: [
+    {
+      name: '一期投资构成：设备、配电接入、土建与前期',
+      color: '#c00000',
+      values: [176, 92, 55, 24.5],
+      dataLabels: {
+        showValue: true,
+        color: '#c00000',
+        fontSize: 12,
+        font: 'Arial',
+        bold: false,
+        format: 'General',
+      },
+    },
+  ],
+  title: null,
+  legend: { show: false, position: 'b' },
+  gapWidth: 150,
+  overlap: 0,
+  categoryAxis: {
+    hidden: false,
+    line: null,
+    color: '#1d1d1a',
+    fontSize: 16,
+    font: 'Microsoft YaHei',
+  },
+  valueAxis: { hidden: true, min: 0, max: 221.76, gridlines: false, line: null },
+  background: null,
+  plotBackground: null,
+}
+
+test('原版式柱状图转在线稿：绘制柱形、数值和类别标签，并随全局风格换色', () => {
+  const context = load(['layouts.js'], 'globalThis.api = { slide };')
+  const { slide } = context.api
+  const source = structuredClone(reportChart)
+  const deck = {
+    theme: 6,
+    pages: [
+      {
+        kind: 'original',
+        v: [],
+        layout: { background: { color: '#ffffff' }, parts: [reportChart] },
+      },
+    ],
+  }
+  const original = slide(deck, 0)
+  assert.match(original, /<svg class="nativeChart"[^>]*data-chart-type="column"/)
+  assert.match(original, /viewBox="0 0 851 238"/)
+  assert.equal((original.match(/<rect /g) || []).length, 4, '四个数据柱而非空白占位')
+  assert.match(original, /fill="#c00000"/)
+  assert.equal((original.match(/fill="#c00000">176<\/text>/g) || []).length, 1)
+  for (const value of ['176', '92', '55', '24.5'])
+    assert.match(original, new RegExp(`fill="#c00000">${value.replace('.', '\\.')}<\\/text>`))
+  for (const category of reportChart.categories)
+    assert.match(original, new RegExp(`>${category}<\\/text>`))
+  assert.match(original, /fill="#1d1d1a">充电设备<\/text>/)
+  assert.ok(!original.includes('暂未支持'))
+
+  const dark = slide({ ...deck, theme: 0, nativeTheme: 0 }, 0)
+  assert.equal((dark.match(/<rect /g) || []).length, 4)
+  assert.match(dark, /fill="#abaaFF"/)
+  assert.match(dark, /fill="#abaaFF">176<\/text>/)
+  assert.match(dark, /fill="#ffffff">充电设备<\/text>/)
+  assert.ok(!dark.includes('#c00000'), '柱形和数值标签随主题替换原红色')
+
+  const fresh = slide({ ...deck, theme: 2, nativeTheme: 2 }, 0)
+  assert.match(fresh, /fill="#137560"/)
+  assert.match(fresh, /fill="#133f39">充电设备<\/text>/)
+  assert.deepEqual(reportChart, source, '图表重绘不修改捕获的数据模型')
+})
+
+test('保真 PPTX 导出把原稿柱状图写为当前主题的可编辑图表', () => {
+  const context = load(
+    ['layouts.js', 'export.js'],
+    'globalThis.api = { drawOriginalNative };',
+  )
+  const { drawOriginalNative } = context.api
+  const render = (deck) => {
+    const charts = []
+    const sheet = {
+      addChart: (type, data, options) => charts.push({ type, data, options }),
+      addShape() {},
+      addImage() {},
+      addText() {},
+      addTable() {},
+    }
+    drawOriginalNative(
+      { ChartType: { bar: 'bar' }, ShapeType: { rect: 'rect' } },
+      sheet,
+      deck,
+      0,
+      13.333333,
+      7.5,
+    )
+    return charts
+  }
+  const base = {
+    assets: {},
+    pages: [
+      {
+        kind: 'original',
+        v: [],
+        layout: { background: { color: '#ffffff' }, parts: [reportChart] },
+      },
+    ],
+  }
+  const dark = render({ ...base, theme: 0, nativeTheme: 0 })[0]
+  assert.equal(dark.type, 'bar')
+  assert.equal(dark.data.length, 1)
+  assert.equal(dark.data[0].name, reportChart.series[0].name)
+  assert.deepEqual(Array.from(dark.data[0].labels), reportChart.categories)
+  assert.deepEqual(Array.from(dark.data[0].values), [176, 92, 55, 24.5])
+  assert.equal(dark.options.barDir, 'col')
+  assert.equal(dark.options.barGrouping, 'clustered')
+  assert.deepEqual(Array.from(dark.options.chartColors), ['ABAAFF'])
+  assert.equal(dark.options.dataLabelColor, 'ABAAFF')
+  assert.equal(dark.options.catAxisLabelColor, 'FFFFFF')
+  assert.equal(dark.options.valAxisHidden, true)
+  assert.equal(dark.options.valAxisMaxVal, 221.76)
+  assert.equal(dark.options.showTitle, false)
+  assert.equal(dark.options.showLegend, false)
+  assert.ok(dark.options.x > 0.98 && dark.options.x < 1)
+  assert.ok(dark.options.w > 11.3 && dark.options.w < 11.4)
+
+  const report = render({ ...base, theme: 6, nativeTheme: 6 })[0]
+  assert.deepEqual(Array.from(report.options.chartColors), ['C00000'])
+  assert.equal(report.options.dataLabelColor, 'C00000')
+  assert.equal(report.options.catAxisLabelColor, '1D1D1A')
+})

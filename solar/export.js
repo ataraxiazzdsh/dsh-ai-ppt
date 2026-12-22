@@ -265,6 +265,68 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
           : String(page.v[text.key])
   for (const part of model.parts || []) {
     const rect = box(part)
+    if (part.type === 'chart' && part.series?.length) {
+      const labels = part.categories || [],
+        data = part.series.map((item, index) => ({
+          name: item.name || '系列 ' + (index + 1),
+          labels,
+          values: item.values.map((value) =>
+            Number.isFinite(Number(value)) && value != null ? Number(value) : 0,
+          ),
+        })),
+        colors = part.series.map((item, index) =>
+          hex(
+            nativePaint(
+              item.color || nativeChartFallback[index % nativeChartFallback.length],
+              palette,
+              'accent',
+            ),
+            '4472C4',
+          ),
+        ),
+        label = part.series[0]?.dataLabels || part.dataLabels || {},
+        valueAxis = part.valueAxis || {},
+        categoryAxis = part.categoryAxis || {},
+        options = {
+          ...rect,
+          barDir: part.chartType === 'bar' ? 'bar' : 'col',
+          barGrouping: part.grouping || 'clustered',
+          barGapWidthPct: part.gapWidth || 150,
+          showLegend: !!part.legend?.show,
+          chartColors: colors,
+          showValue: !!label.showValue,
+          dataLabelPosition: part.chartType === 'bar' ? 'outEnd' : 'outEnd',
+          dataLabelColor: hex(
+            nativePaint(label.color || part.series[0]?.color, palette, 'accent'),
+            colors[0],
+          ),
+          dataLabelFormatCode: label.format || 'General',
+          dataLabelFormatBold: !!label.bold,
+          dataLabelFormatFontSize: label.fontSize || 12,
+          catAxisLabelFontFace: categoryAxis.font || 'Microsoft YaHei',
+          catAxisLabelFontSize: categoryAxis.fontSize || 16,
+          catAxisLabelColor: hex(
+            nativePaint(categoryAxis.color || '#1d1d1a', palette, 'text'),
+            '1D1D1A',
+          ),
+          catAxisLineShow: !!categoryAxis.line,
+          valAxisHidden: valueAxis.hidden !== false,
+          valAxisMinVal: Number.isFinite(valueAxis.min) ? valueAxis.min : 0,
+          valAxisMaxVal: Number.isFinite(valueAxis.max)
+            ? valueAxis.max
+            : undefined,
+          valGridLine: valueAxis.gridlines
+            ? { color: hex(palette?.line || '#D9DDE2', 'D9DDE2'), style: 'solid' }
+            : { style: 'none' },
+          showTitle: !!part.title,
+          title: part.title || undefined,
+          titleFontSize: 15,
+          titleColor: hex(palette?.text || colors[0], '1D1D1A'),
+          catAxisLabelRotate: 0,
+        }
+      sheet.addChart(ppt.ChartType.bar, data, options)
+      continue
+    }
     if (part.type === 'rect') {
       sheet.addShape(ppt.ShapeType.rect, {
         ...rect,

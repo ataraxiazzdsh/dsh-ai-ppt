@@ -992,9 +992,14 @@ dialog.showing {
 /* Online drafts converted from PPTX with their original page geometry. */
 .nativeRect,
 .nativeImage,
+.nativeChart,
 .nativeTable,
 .nativeTextBox {
   position: absolute;
+}
+.nativeChart {
+  display: block;
+  overflow: visible;
 }
 .nativeImage {
   display: block;

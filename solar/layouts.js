@@ -738,6 +738,315 @@ function originalScene(d, i) {
   }
   return parts
 }
+const nativeChartFallback = [
+  '#4472c4',
+  '#ed7d31',
+  '#a5a5a5',
+  '#ffc000',
+  '#5b9bd5',
+  '#70ad47',
+]
+function nativeChartNumber(value) {
+  return Number.isFinite(value) ? String(Math.round(value * 1e6) / 1e6) : ''
+}
+function nativeChartLabel(value, options) {
+  if (!Number.isFinite(value)) return ''
+  const percent = options.showPercent && !options.showValue
+  return nativeChartNumber(percent ? value : value) + (percent ? '%' : '')
+}
+// Native charts are ordinary SVG text and shapes inside the same slide box.
+// They follow the theme palette without flattening the chart into a bitmap.
+function originalChart(part, palette) {
+  const width = Math.max(1, Number(part.w) || 1),
+    height = Math.max(1, Number(part.h) || 1),
+    horizontal = part.chartType === 'bar',
+    grouping = part.grouping || 'clustered',
+    stacked = ['stacked', 'percentStacked'].includes(grouping),
+    percent = grouping === 'percentStacked',
+    series = (part.series || []).filter((item) => item?.values?.length),
+    categories = part.categories?.length
+      ? part.categories.slice()
+      : Array.from(
+          { length: Math.max(0, ...series.map((item) => item.values.length)) },
+          (_, index) => String(index + 1),
+        ),
+    seriesColors = series.map(
+      (item, index) => item.color || nativeChartFallback[index % 6],
+    ),
+    values = series.map((item) =>
+      categories.map((_, index) => {
+        const value = Number(item.values[index])
+        return item.values[index] != null && Number.isFinite(value) ? value : null
+      }),
+    ),
+    marks = []
+  if (percent)
+    categories.forEach((_, column) => {
+      const total = values.reduce(
+        (sum, row) => sum + Math.abs(row[column] || 0),
+        0,
+      )
+      if (total)
+        values.forEach((row) => {
+          if (row[column] != null) row[column] = (Math.abs(row[column]) / total) * 100
+        })
+    })
+  const all = values.flat().filter(Number.isFinite),
+    axis = part.valueAxis || {},
+    min = Number.isFinite(axis.min)
+      ? axis.min
+      : percent
+        ? 0
+        : Math.min(0, ...all),
+    maxValue = percent ? 100 : Math.max(0, ...all),
+    max = Number.isFinite(axis.max) ? Math.max(axis.max, maxValue) : maxValue,
+    topValue = max === min ? min + 1 : max,
+    titleSize = 15 * 1.04167,
+    legendShown = !!part.legend?.show,
+    valueAxisShown = !!part.valueAxis && !part.valueAxis.hidden,
+    categoryAxisShown = !part.categoryAxis?.hidden,
+    categorySize = (part.categoryAxis?.fontSize || 16) * 1.04167,
+    valueSize = (part.valueAxis?.fontSize || 12) * 1.04167,
+    top = part.title ? 32 : 22,
+    bottom =
+      (horizontal ? (valueAxisShown ? 28 : 20) : 34) +
+      (legendShown ? 22 : 0),
+    left = horizontal
+      ? Math.min(
+          width * 0.42,
+          Math.max(
+            56,
+            Math.max(
+              0,
+              ...categories.map((label) =>
+                Array.from(String(label)).reduce(
+                  (sum, char) => sum + (char.charCodeAt(0) < 128 ? 0.58 : 1),
+                  0,
+                ),
+              ),
+            ) *
+              categorySize *
+              0.98 +
+              14,
+          ),
+        )
+      : valueAxisShown
+        ? valueSize * 3.2 + 12
+        : 18,
+    right = 18,
+    plot = {
+      x: left,
+      y: top,
+      w: Math.max(1, width - left - right),
+      h: Math.max(1, height - top - bottom),
+    },
+    span = Math.max(1e-9, topValue - min),
+    ratio = (value) => Math.max(0, Math.min(1, (value - min) / span)),
+    svg = []
+  if (part.background) {
+    const fill = nativePaint(part.background.color, palette, 'fill')
+    svg.push(
+      `<rect x="0" y="0" width="${width}" height="${height}" fill="${nativeColor({ ...part.background, color: fill })}"/>`,
+    )
+  }
+  if (part.plotBackground) {
+    const fill = nativePaint(part.plotBackground.color, palette, 'fill')
+    svg.push(
+      `<rect x="${plot.x}" y="${plot.y}" width="${plot.w}" height="${plot.h}" fill="${nativeColor({ ...part.plotBackground, color: fill })}"/>`,
+    )
+  }
+  if (part.title)
+    svg.push(
+      `<text x="${width / 2}" y="21" text-anchor="middle" font-size="${titleSize}" font-family="Microsoft YaHei" font-weight="700" fill="${nativePaint(part.valueAxis?.color || '#1d1d1a', palette, 'text')}">${esc(part.title)}</text>`,
+    )
+  const zero =
+      horizontal
+        ? plot.x + ratio(0) * plot.w
+        : plot.y + (1 - ratio(0)) * plot.h,
+    gridColor = palette?.line || part.valueAxis?.line || '#d9dde2'
+  if (valueAxisShown && part.valueAxis?.gridlines)
+    for (let tick = 0; tick <= 4; tick++) {
+      const value = min + ((topValue - min) * tick) / 4,
+        coordinate = horizontal
+          ? plot.x + ratio(value) * plot.w
+          : plot.y + (1 - ratio(value)) * plot.h
+      svg.push(
+        horizontal
+          ? `<line x1="${coordinate}" y1="${plot.y}" x2="${coordinate}" y2="${plot.y + plot.h}" stroke="${gridColor}" stroke-width="0.8" opacity=".72"/>`
+          : `<line x1="${plot.x}" y1="${coordinate}" x2="${plot.x + plot.w}" y2="${coordinate}" stroke="${gridColor}" stroke-width="0.8" opacity=".72"/>`,
+      )
+    }
+  if (valueAxisShown && part.valueAxis?.line)
+    svg.push(
+      horizontal
+        ? `<line x1="${zero}" y1="${plot.y}" x2="${zero}" y2="${plot.y + plot.h}" stroke="${nativePaint(part.valueAxis.line, palette, 'line')}" stroke-width="0.9"/>`
+        : `<line x1="${plot.x}" y1="${zero}" x2="${plot.x + plot.w}" y2="${zero}" stroke="${nativePaint(part.valueAxis.line, palette, 'line')}" stroke-width="0.9"/>`,
+    )
+  if (categoryAxisShown && part.categoryAxis?.line)
+    svg.push(
+      horizontal
+        ? `<line x1="${plot.x}" y1="${plot.y + plot.h}" x2="${plot.x + plot.w}" y2="${plot.y + plot.h}" stroke="${nativePaint(part.categoryAxis.line, palette, 'line')}" stroke-width="0.9"/>`
+        : `<line x1="${plot.x}" y1="${plot.y + plot.h}" x2="${plot.x + plot.w}" y2="${plot.y + plot.h}" stroke="${nativePaint(part.categoryAxis.line, palette, 'line')}" stroke-width="0.9"/>`,
+    )
+  function addLabel(category, categoryIndex, seriesIndex, value, x, y, baseline, anchor, position) {
+    const style = series[seriesIndex].dataLabels || part.dataLabels || {}
+    if (!style.showValue && !style.showPercent && !style.showCategory && !style.showSeries)
+      return
+    let text = ''
+    if (style.showValue || style.showPercent)
+      text += nativeChartLabel(value, style)
+    if (style.showCategory && category) text += (text ? ' ' : '') + category
+    if (style.showSeries) text += (text ? ' ' : '') + (series[seriesIndex].name || '')
+    if (!text) return
+    const color = nativePaint(
+        style.color || seriesColors[seriesIndex],
+        palette,
+        'accent',
+      ),
+      size = (style.fontSize || 12) * 1.04167
+    svg.push(
+      `<text x="${x}" y="${position === 'inside' ? y + size * 0.35 : y}" text-anchor="${anchor}" font-size="${size}" font-family="${esc(style.font || 'Arial')}" font-weight="${style.bold ? 700 : 400}" fill="${color}">${esc(text)}</text>`,
+    )
+  }
+  const itemCount = categories.length,
+    band = (horizontal ? plot.h : plot.w) / Math.max(1, itemCount),
+    gap = Math.max(0, Number(part.gapWidth) || 0) / 100
+  if (stacked) {
+    const thickness = Math.max(2, band / (1 + gap))
+    categories.forEach((category, column) => {
+      let positive = 0,
+        negative = 0
+      const center = (horizontal ? plot.y : plot.x) + band * (column + 0.5),
+        base = horizontal ? plot.x + ratio(0) * plot.w : plot.y + (1 - ratio(0)) * plot.h
+      series.forEach((item, row) => {
+        const value = values[row][column]
+        if (value == null) return
+        const positiveValue = value >= 0,
+          start = positiveValue ? positive : negative,
+          end = start + value
+        if (positiveValue) positive = end
+        else negative = end
+        const endPoint = ratio(end),
+          startPoint = ratio(start)
+        if (horizontal) {
+          const x = plot.x + Math.min(endPoint, startPoint) * plot.w,
+            w = Math.max(0.6, Math.abs(endPoint - startPoint) * plot.w)
+          svg.push(
+            `<rect x="${x}" y="${center - thickness / 2}" width="${w}" height="${thickness}" fill="${nativePaint(seriesColors[row], palette, 'accent')}"/>`,
+          )
+          addLabel(category, column, row, value, x + w + 4, center + valueSize * 0.3, center, 'start')
+        } else {
+          const y = plot.y + (1 - Math.max(endPoint, startPoint)) * plot.h,
+            h = Math.max(0.6, Math.abs(endPoint - startPoint) * plot.h)
+          svg.push(
+            `<rect x="${center - thickness / 2}" y="${y}" width="${thickness}" height="${h}" fill="${nativePaint(seriesColors[row], palette, 'accent')}"/>`,
+          )
+          addLabel(category, column, row, value, center, y + h + (value >= 0 ? 5 : 4 + valueSize), y, 'middle')
+        }
+      })
+    })
+  } else {
+    const count = Math.max(1, series.length),
+      thickness = band / (count + gap + Math.max(0, count - 1) * 0.12),
+      groupWidth = thickness * count + thickness * 0.12 * Math.max(0, count - 1)
+    categories.forEach((category, column) => {
+      const center = (horizontal ? plot.y : plot.x) + band * (column + 0.5),
+        start = center - groupWidth / 2
+      series.forEach((item, row) => {
+        const value = values[row][column]
+        if (value == null) return
+        const point = item.pointColors?.[column] || seriesColors[row],
+          pointRatio = ratio(value),
+          offset = start + row * thickness * 1.12,
+          style = item.dataLabels || part.dataLabels || {},
+          labelStyle = style
+        if (horizontal) {
+          const w = Math.max(0.6, Math.abs(pointRatio - ratio(0)) * plot.w),
+            x = value >= 0 ? plot.x + ratio(0) * plot.w : plot.x + ratio(0) * plot.w - w,
+            y = offset
+          svg.push(
+            `<rect x="${x}" y="${y}" width="${w}" height="${thickness}" fill="${nativePaint(point, palette, 'accent')}"/>`,
+          )
+          addLabel(
+            category,
+            column,
+            row,
+            value,
+            value >= 0 ? x + w + 5 : x - 5,
+            y + thickness / 2 + valueSize * 0.34,
+            y,
+            value >= 0 ? 'start' : 'end',
+          )
+        } else {
+          const h = Math.max(0.6, Math.abs(ratio(value) - ratio(0)) * plot.h),
+            x = offset,
+            y = plot.y + (1 - Math.max(ratio(value), ratio(0))) * plot.h
+          svg.push(
+            `<rect x="${x}" y="${y}" width="${thickness}" height="${h}" fill="${nativePaint(point, palette, 'accent')}"/>`,
+          )
+          addLabel(
+            category,
+            column,
+            row,
+            value,
+            x + thickness / 2,
+            value >= 0 ? y - 5 : y + h + valueSize + 1,
+            y,
+            'middle',
+          )
+        }
+      })
+    })
+  }
+  if (categoryAxisShown)
+    categories.forEach((category, index) => {
+      const center = (horizontal ? plot.y : plot.x) + band * (index + 0.5),
+        color = nativePaint(
+          part.categoryAxis?.color || '#1d1d1a',
+          palette,
+          'text',
+        )
+      if (horizontal)
+        svg.push(
+          `<text x="${plot.x - 8}" y="${center + categorySize * 0.34}" text-anchor="end" font-size="${categorySize}" font-family="${esc(part.categoryAxis?.font || 'Microsoft YaHei')}" font-weight="${part.categoryAxis?.bold ? 700 : 400}" fill="${color}">${esc(category)}</text>`,
+        )
+      else
+        svg.push(
+          `<text x="${center}" y="${plot.y + plot.h + categorySize + 2}" text-anchor="middle" font-size="${categorySize}" font-family="${esc(part.categoryAxis?.font || 'Microsoft YaHei')}" font-weight="${part.categoryAxis?.bold ? 700 : 400}" fill="${color}">${esc(category)}</text>`,
+        )
+    })
+  if (valueAxisShown)
+    for (let tick = 0; tick <= 4; tick++) {
+      const value = min + ((topValue - min) * tick) / 4,
+        color = nativePaint(
+          part.valueAxis?.color || '#60636a',
+          palette,
+          'text',
+        )
+      if (horizontal) {
+        const x = plot.x + ratio(value) * plot.w
+        svg.push(
+          `<text x="${x}" y="${plot.y + plot.h + valueSize + 4}" text-anchor="middle" font-size="${valueSize}" font-family="${esc(part.valueAxis?.font || 'Arial')}" font-weight="${part.valueAxis?.bold ? 700 : 400}" fill="${color}">${esc(nativeChartNumber(value))}</text>`,
+        )
+      } else {
+        const y = plot.y + (1 - ratio(value)) * plot.h
+        svg.push(
+          `<text x="${plot.x - 7}" y="${y + valueSize * 0.32}" text-anchor="end" font-size="${valueSize}" font-family="${esc(part.valueAxis?.font || 'Arial')}" font-weight="${part.valueAxis?.bold ? 700 : 400}" fill="${color}">${esc(nativeChartNumber(value))}</text>`,
+        )
+      }
+    }
+  if (legendShown) {
+    const legendSize = 12 * 1.04167,
+      total = series.length
+    series.forEach((item, index) => {
+      const x = width / 2 + (index - total / 2) * Math.min(160, width / Math.max(1, total + 0.5))
+      svg.push(
+        `<rect x="${x}" y="${height - 14}" width="9" height="9" fill="${nativePaint(seriesColors[index], palette, 'accent')}"/><text x="${x + 13}" y="${height - 6}" font-size="${legendSize}" font-family="Microsoft YaHei" fill="${nativePaint('#1d1d1a', palette, 'text')}">${esc(item.name || '')}</text>`,
+      )
+    })
+  }
+  return `<svg class="nativeChart" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(part.title || '图表')}" data-chart-type="${esc(part.chartType)}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" style="${nativePosition(part)}">${svg.join('')}</svg>`
+}
 function originalSlide(d, i, interactive) {
   const page = d.pages[i],
     model = page.layout || { parts: [] },
@@ -783,6 +1092,7 @@ function originalSlide(d, i, interactive) {
   const content = (model.parts || [])
     .map((part) => {
       const position = nativePosition(part)
+      if (part.type === 'chart') return originalChart(part, palette)
       if (part.type === 'rect')
         return `<div class="nativeRect" style="${position}background:${nativeColor(paint(part.fill))};${part.radius ? `border-radius:${part.radius};` : ''}"></div>`
       if (part.type === 'image') {

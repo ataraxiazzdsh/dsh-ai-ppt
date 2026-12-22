@@ -394,7 +394,192 @@ function officeParagraph(item, width) {
     bullet,
   }
 }
-function officeLayoutModel(deck, s, images, intern) {
+const chartNS = 'http://schemas.openxmlformats.org/drawingml/2006/chart'
+function chartPoints(cache) {
+  if (!cache) return []
+  const points = Array.from(cache.children).filter(
+      (node) => node.localName === 'pt',
+    ),
+    count =
+      Number(child(cache, 'ptCount')?.getAttribute('val')) ||
+      Math.max(0, ...points.map((node) => Number(node.getAttribute('idx')) + 1)),
+    values = Array(count).fill(null)
+  for (const point of points) {
+    const index = Number(point.getAttribute('idx'))
+    if (Number.isInteger(index) && index >= 0)
+      values[index] = child(point, 'v')?.textContent ?? ''
+  }
+  return values
+}
+function chartTextStyle(node) {
+  const run = firstXML(node, 'defRPr'),
+    typeface = firstXML(run, 'latin')?.getAttribute('typeface') || ''
+  return {
+    color: officePaint(run)?.color || null,
+    fontSize: Math.max(6, (Number(run?.getAttribute('sz')) || 1200) / 100),
+    font:
+      typeface && /^(?!\+)[\p{L}\p{N} _-]{1,60}$/u.test(typeface)
+        ? typeface
+        : 'Arial',
+    bold: ['1', 'true'].includes(run?.getAttribute('b')),
+  }
+}
+function chartLabels(node, inherited = null) {
+  const fallback = inherited || {
+      showValue: false,
+      showCategory: false,
+      showSeries: false,
+      showPercent: false,
+      color: null,
+      fontSize: 12,
+      font: 'Arial',
+      bold: false,
+      format: 'General',
+      position: null,
+    },
+    flag = (name) =>
+      ['1', 'true'].includes(child(node, name)?.getAttribute('val'))
+  if (!node) return fallback
+  const style = chartTextStyle(child(node, 'txPr'))
+  return {
+    showValue: flag('showVal'),
+    showCategory: flag('showCatName'),
+    showSeries: flag('showSerName'),
+    showPercent: flag('showPercent'),
+    color: style.color || fallback.color,
+    fontSize: style.fontSize || fallback.fontSize,
+    font: style.font || fallback.font,
+    bold: style.bold,
+    format:
+      child(node, 'numFmt')?.getAttribute('formatCode') || fallback.format,
+    position:
+      child(node, 'dLblPos')?.getAttribute('val') || fallback.position,
+  }
+}
+function chartAxis(node) {
+  const scaling = child(node, 'scaling'),
+    tx = chartTextStyle(child(node, 'txPr')),
+    line = officePaint(child(child(node, 'spPr'), 'ln'))
+  return {
+    hidden: ['1', 'true'].includes(
+      child(node, 'delete')?.getAttribute('val') || '',
+    ),
+    min: Number.isFinite(Number(child(scaling, 'min')?.getAttribute('val')))
+      ? Number(child(scaling, 'min').getAttribute('val'))
+      : null,
+    max: Number.isFinite(Number(child(scaling, 'max')?.getAttribute('val')))
+      ? Number(child(scaling, 'max').getAttribute('val'))
+      : null,
+    gridlines: !!child(node, 'majorGridlines'),
+    line: line?.color || null,
+    color: tx.color,
+    fontSize: tx.fontSize,
+    font: tx.font,
+    bold: tx.bold,
+  }
+}
+// Read cached chart data from the chart part itself. This works offline and
+// does not execute or require the embedded Excel workbook.
+function officeChart(xml) {
+  const chart = firstXML(xml.documentElement, 'chart', chartNS),
+    plot = child(chart, 'plotArea'),
+    bars = child(plot, 'barChart')
+  if (!bars) return null
+  const dir = child(bars, 'barDir')?.getAttribute('val') || 'col',
+    grouping = child(bars, 'grouping')?.getAttribute('val') || 'clustered',
+    baseLabels = chartLabels(child(bars, 'dLbls')),
+    series = Array.from(bars.children)
+      .filter((node) => node.localName === 'ser')
+      .map((ser, index) => {
+        const nameCache = firstXML(child(ser, 'tx'), 'strCache', chartNS),
+          categories = (() => {
+            const cat = child(ser, 'cat')
+            if (!cat) return []
+            const multi = firstXML(cat, 'multiLvlStrCache', chartNS)
+            if (multi) {
+              const levels = Array.from(multi.children).filter(
+                (node) => node.localName === 'lvl',
+              )
+              return chartPoints(levels.at(-1)).map((value) => String(value ?? ''))
+            }
+            const cache =
+              firstXML(cat, 'strCache', chartNS) ||
+              firstXML(cat, 'numCache', chartNS)
+            return chartPoints(cache).map((value) => String(value ?? ''))
+          })(),
+          valueNode = child(ser, 'val'),
+          cache =
+            firstXML(valueNode, 'numCache', chartNS) ||
+            firstXML(valueNode, 'numLit', chartNS),
+          values = chartPoints(cache).map((value) => {
+            if (value == null || value === '') return null
+            const number = Number(value)
+            return Number.isFinite(number) ? number : null
+          }),
+          points = []
+        for (const point of Array.from(ser.children).filter(
+          (node) => node.localName === 'dPt',
+        )) {
+          const color = officePaint(child(point, 'spPr'))?.color
+          if (color) points[Number(point.getAttribute('idx'))] = color
+        }
+        return {
+          name: String(chartPoints(nameCache)[0] || '系列 ' + (index + 1)),
+          color: officePaint(child(ser, 'spPr'))?.color || null,
+          pointColors: points,
+          values,
+          categories,
+          dataLabels: chartLabels(child(ser, 'dLbls'), baseLabels),
+        }
+      })
+      .filter((item) => item.values.length),
+    categoryCount = Math.max(
+      series[0]?.categories.length || 0,
+      ...series.map((item) => item.values.length),
+    ),
+    categories = Array.from({ length: categoryCount }, (_, index) =>
+      series[0]?.categories[index] ?? String(index + 1),
+    ),
+    titleNode = child(chart, 'title'),
+    title = allXML(titleNode, 't').map((node) => node.textContent).join(''),
+    legendNode = child(chart, 'legend')
+  if (!series.length || !categoryCount) return null
+  return {
+    chartType: dir === 'bar' ? 'bar' : 'column',
+    grouping,
+    categories,
+    series,
+    title: title || null,
+    legend: {
+      show: !!legendNode,
+      position: child(legendNode, 'legendPos')?.getAttribute('val') || 'b',
+    },
+    dataLabels: baseLabels,
+    gapWidth: Number(child(bars, 'gapWidth')?.getAttribute('val')) || 150,
+    overlap: Number(child(bars, 'overlap')?.getAttribute('val')) || 0,
+    varyColors: ['1', 'true'].includes(
+      child(bars, 'varyColors')?.getAttribute('val') || '',
+    ),
+    categoryAxis: chartAxis(child(plot, 'catAx')),
+    valueAxis: chartAxis(child(plot, 'valAx')),
+    background: officePaint(child(xml.documentElement, 'spPr')),
+    plotBackground: officePaint(child(plot, 'spPr')),
+  }
+}
+async function slideCharts(deck, s) {
+  const links = await relations(deck.zip, s.name),
+    charts = new Map()
+  for (const [id, path] of links) {
+    if (!/^ppt\/charts\/chart\d+\.xml$/i.test(path)) continue
+    try {
+      charts.set(id, officeChart(await readXML(deck.zip.file(path))))
+    } catch {
+      charts.set(id, null)
+    }
+  }
+  return charts
+}
+function officeLayoutModel(deck, s, images, intern, charts = new Map()) {
   const { width, height } = deck,
     ux = 1000 / width,
     uy = 562.5 / height,
@@ -518,13 +703,20 @@ function officeLayoutModel(deck, s, images, intern) {
       } else warnings.push('部分图片格式未迁入')
       return
     }
-    if (
-      firstXML(
-        shape,
-        'chart',
-        'http://schemas.openxmlformats.org/drawingml/2006/chart',
-      )
-    ) {
+    const chartRef = firstXML(shape, 'chart', chartNS)
+    if (chartRef) {
+      const chart = charts.get(chartRef.getAttributeNS(relNS, 'id'))
+      if (chart) {
+        parts.push({
+          type: 'chart',
+          x: x * ux,
+          y: y * uy,
+          w: w * ux,
+          h: h * uy,
+          ...chart,
+        })
+        return
+      }
       parts.push({
         type: 'rect',
         x: x * ux,
@@ -533,8 +725,8 @@ function officeLayoutModel(deck, s, images, intern) {
         h: h * uy,
         fill: { color: '#f3f5f7', opacity: 0.7 },
       })
-      if (!warnings.includes('图表以占位区域保留，原文件未修改'))
-        warnings.push('图表以占位区域保留，原文件未修改')
+      if (!warnings.includes('部分图表类型暂未支持，已保留占位区域'))
+        warnings.push('部分图表类型暂未支持，已保留占位区域')
       return
     }
     const table = firstXML(shape, 'tbl')
@@ -602,13 +794,19 @@ async function prepareOfficeLayouts(deck) {
       return id
     }
   for (const slide of deck.slides) {
-    let images
+    let images,
+      charts = new Map()
     try {
       images = await slideImages(deck, slide)
     } catch {
       images = new Map()
     }
-    slide.onlineLayout = officeLayoutModel(deck, slide, images, intern)
+    try {
+      charts = await slideCharts(deck, slide)
+    } catch {
+      charts = new Map()
+    }
+    slide.onlineLayout = officeLayoutModel(deck, slide, images, intern, charts)
   }
   deck.assets = assets
   deck._onlineLayouts = true
@@ -767,7 +965,7 @@ async function onlineDialog(deck, onConvert) {
     $('#onlineFacts').innerHTML =
       `<span><b>${deck.slides.length}</b> 原始页</span><span><b>${preview.pages.length}</b> 在线页</span><span><b>${paragraphs}</b> 可编辑文字</span>`
     $('#onlineHint').textContent = preserve
-      ? '原版的页面背景、文字位置、字号、颜色、色块、图片和表格版式会保留；点画布文字或右侧字段即可原位修改，AI 也能逐段改写并保留样式。'
+      ? '原版的页面背景、文字位置、字号、颜色、色块、图片、柱状/条形图和表格版式会保留；点画布文字或右侧字段即可原位修改，AI 也能逐段改写并保留样式。'
       : '这种模式会忽略原版位置与样式，把文字套入统一的封面、要点或长文版式。表格会按行整理，页数可能变化。'
     const details = preserve
       ? [...new Set(preview.origin.warnings || [])]
