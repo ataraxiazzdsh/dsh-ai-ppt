@@ -444,34 +444,62 @@ window.solarDSH = (() => {
       group === 'main' ? item.d.modelInputs : item.d.extraInputs?.[group]
     if (source) {
       $('#solarModel').hidden = false
-      $('#solarModel').onclick = () =>
-        finance.open({
-          modelInputs: source,
-          tier: source.tier,
-          recalc: (next) => {
-            const key = source.tier === 'quick' ? 'quick' : 'data'
-            const params = Object.fromEntries(
-              Object.entries(next[key]).filter(
-                ([k, v]) => source[key][k] !== v,
-              ),
-            )
-            if (key === 'quick' && next.quickName !== source.quickName)
-              params.P_name = next.quickName
-            if (!Object.keys(params).length) throw Error('请调整测算参数')
-            const plan = solarActions.propose(item.d, item.index(), [
-              { op: 'finance', group, params },
-            ])
-            const dialog = $('dialog')
-            dialog.addEventListener(
-              'close',
-              () => {
-                if (current === item) review(item, plan)
-              },
-              { once: true },
-            )
-            dialog.close()
-          },
-        })
+      if (source.template === 'site') {
+        $('#solarModel').textContent = '联动重算 · 选址评估'
+        $('#solarModel').onclick = () =>
+          siteTemplate.open({
+            modelInputs: source,
+            recalc: (next) => {
+              const params = Object.fromEntries(
+                Object.entries(next.data).filter(
+                  ([key, value]) => source.data[key] !== value,
+                ),
+              )
+              if (!Object.keys(params).length) throw Error('请调整选址评估参数')
+              const plan = solarActions.propose(item.d, item.index(), [
+                { op: 'site', group, params },
+              ])
+              const dialog = $('dialog')
+              dialog.addEventListener(
+                'close',
+                () => {
+                  if (current === item) review(item, plan)
+                },
+                { once: true },
+              )
+              dialog.close()
+            },
+          })
+      } else {
+        $('#solarModel').onclick = () =>
+          finance.open({
+            modelInputs: source,
+            tier: source.tier,
+            recalc: (next) => {
+              const key = source.tier === 'quick' ? 'quick' : 'data'
+              const params = Object.fromEntries(
+                Object.entries(next[key]).filter(
+                  ([k, v]) => source[key][k] !== v,
+                ),
+              )
+              if (key === 'quick' && next.quickName !== source.quickName)
+                params.P_name = next.quickName
+              if (!Object.keys(params).length) throw Error('请调整测算参数')
+              const plan = solarActions.propose(item.d, item.index(), [
+                { op: 'finance', group, params },
+              ])
+              const dialog = $('dialog')
+              dialog.addEventListener(
+                'close',
+                () => {
+                  if (current === item) review(item, plan)
+                },
+                { once: true },
+              )
+              dialog.close()
+            },
+          })
+      }
     }
     $('#solarVersions').onclick = () =>
       history().catch((e) => notify(e.message))

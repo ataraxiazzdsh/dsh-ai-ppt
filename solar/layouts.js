@@ -575,7 +575,10 @@ function reportScene({ d, i, parts, text, rect, slots }) {
   rect(48, 94, 905, 1.3, light)
   rect(48, 92, 70, 4, a)
   rect(48, 511, 905, 1, light)
-  const label = d.pages[i].financeLabel || d.pages[0]?.v?.[0]
+  const label =
+    d.pages[i].footerLabel ||
+    d.pages[i].financeLabel ||
+    d.pages[0]?.v?.[0]
   if (label) text(label, 143, 522, 664, 24, 13, false, muted)
   text(
     padded(i + 1) + '  /  ' + padded(d.pages.length),

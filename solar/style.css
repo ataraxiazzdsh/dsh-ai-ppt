@@ -2467,3 +2467,338 @@ dialog.financeDialog {
     margin: 8px 0 6px;
   }
 }
+
+/* Site assessment fixed template */
+.siteOffer {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 20px 24px;
+  overflow: hidden;
+  text-align: left;
+  white-space: normal;
+  color: #fff;
+  border: 0;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 92% 18%, #3e7a9a66 0 11%, transparent 12%),
+    radial-gradient(circle at 92% 18%, transparent 0 19%, #ffffff18 20% 21%, transparent 22%),
+    linear-gradient(110deg, #102c4b, #164c69 62%, #176b7a);
+  box-shadow: 0 7px 18px #16364d20;
+}
+.siteOffer:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 9px 21px #16364d33;
+}
+.siteOffer > * {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+.siteOfferTag {
+  color: #8de4dc;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+}
+.siteOffer strong {
+  margin: 6px 0 5px;
+  font-size: 22px;
+  letter-spacing: 0.2px;
+}
+.siteOffer small {
+  color: #d6e8f2;
+  font-size: 13px;
+  line-height: 1.65;
+  max-width: calc(100% - 42px);
+}
+.siteOffer b {
+  position: absolute;
+  right: 23px;
+  top: 22px;
+  color: #b2eae6;
+  font-size: 22px;
+}
+dialog.siteDialog {
+  width: min(1180px, 96vw);
+  max-height: 95dvh;
+  padding: 20px 26px;
+}
+.siteDialog .row {
+  margin-bottom: 8px;
+}
+.siteLead,
+.siteTools,
+.siteCaption,
+.siteFoot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.siteLead {
+  padding: 1px 0 10px;
+  border-bottom: 1px solid #e2e8ef;
+  color: #405976;
+  font-size: 13px;
+}
+.siteBadge {
+  background: #e7f5f4;
+  color: #116778;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.siteTools {
+  padding: 11px 0 3px;
+  color: #6b7889;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.siteTools button {
+  padding: 6px 10px;
+  width: auto;
+  font-size: 12px;
+  border: 1px solid #d8e1ea;
+  background: #fff;
+}
+.siteTools span {
+  margin-left: auto;
+}
+.siteGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 8px;
+  align-items: start;
+}
+.siteEditor,
+.siteReview {
+  min-width: 0;
+}
+.siteTabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 11px;
+  background: #f0f4f8;
+  border-radius: 10px;
+}
+.siteTabs button {
+  padding: 8px 3px;
+  color: #61728a;
+  background: transparent;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: normal;
+}
+.siteTabs button[aria-selected='true'] {
+  color: #0e6574;
+  background: #fff;
+  font-weight: 650;
+  box-shadow: 0 2px 5px #233b5519;
+}
+#siteInputs {
+  max-height: min(60vh, 665px);
+  padding: 2px 8px 7px 1px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.siteFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+}
+.siteFields label {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  color: #405570;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.siteFields .wide {
+  grid-column: 1 / -1;
+}
+.siteFields label > span {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 18px;
+}
+.siteFields small {
+  margin-left: auto;
+  color: #8390a2;
+  font-size: 10px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.siteFields input,
+.siteFields select,
+.siteFields textarea {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 8px 9px;
+  color: #17324c;
+  background: #f8fafc;
+  border: 1px solid #dce5ed;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.siteFields textarea {
+  resize: vertical;
+  min-height: 55px;
+}
+.siteFields input:focus,
+.siteFields select:focus,
+.siteFields textarea:focus {
+  outline: 2px solid #71c8ce55;
+  border-color: #52aeb8;
+  background: #fff;
+}
+.siteReview {
+  padding: 0 3px;
+}
+.siteCaption {
+  justify-content: space-between;
+  min-height: 27px;
+  margin-bottom: 8px;
+  color: #183a5a;
+  font-size: 13px;
+}
+.siteCaption select {
+  width: auto;
+  max-width: 72%;
+  padding: 6px 8px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #d8e1eb;
+  border-radius: 7px;
+}
+#siteSlide .slide {
+  border: 1px solid #dfe6ed;
+  border-radius: 6px;
+  box-shadow: 0 5px 16px #18355210;
+}
+#siteFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+#siteFacts div {
+  min-width: 0;
+  padding: 9px 11px;
+  color: #15506a;
+  background: #f1f7fa;
+  border-radius: 9px;
+}
+#siteFacts small {
+  display: block;
+  margin-bottom: 3px;
+  color: #657e94;
+  font-size: 11px;
+}
+#siteFacts b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#siteHint,
+#siteError {
+  margin: 9px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+#siteHint {
+  color: #60788e;
+}
+#siteError {
+  color: #a63b22;
+  font-weight: 600;
+}
+#siteError:empty {
+  display: none;
+}
+.siteFoot {
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e8edf2;
+}
+.siteFoot small {
+  margin-right: auto;
+  color: #718195;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.siteFoot button {
+  font-size: 13px;
+  padding: 10px 15px;
+}
+.siteFoot button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 900px) {
+  dialog.siteDialog {
+    padding: 14px;
+    width: 97vw;
+  }
+  .siteGrid {
+    display: block;
+  }
+  .siteTools span {
+    width: 100%;
+    margin-left: 0;
+  }
+  .siteTabs button {
+    font-size: 11px;
+    padding: 7px 2px;
+  }
+  #siteInputs {
+    max-height: 29vh;
+  }
+  .siteFields input,
+  .siteFields select,
+  .siteFields textarea {
+    font-size: 16px;
+  }
+  .siteReview {
+    margin-top: 12px;
+  }
+  .siteCaption {
+    margin-bottom: 6px;
+  }
+  .siteFoot small {
+    width: 100%;
+    margin-bottom: 3px;
+  }
+  .siteFoot button {
+    flex: 1;
+    min-width: 130px;
+  }
+}
+@media (max-width: 470px) {
+  .siteOffer {
+    padding: 17px 18px;
+  }
+  .siteOffer strong {
+    font-size: 19px;
+  }
+  .siteOffer small {
+    font-size: 12px;
+  }
+  .siteFields {
+    gap: 9px 8px;
+  }
+  #siteFacts b {
+    font-size: 13px;
+  }
+}

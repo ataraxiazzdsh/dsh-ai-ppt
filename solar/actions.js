@@ -17,11 +17,11 @@ const solarActions = (() => {
     return state.tier === 'quick' ? state.quick : state.data
   }
   function describe(d, current) {
-    const models = Object.entries(groups(d)).map(([group, s]) => ({
-      group,
-      tier: s.tier,
-      params: model(s),
-    }))
+    const models = Object.entries(groups(d)).map(([group, s]) =>
+      s?.template === 'site'
+        ? { group, template: 'site', params: s.data }
+        : { group, tier: s.tier, params: model(s) },
+    )
     return {
       id: d.id,
       current: current + 1,
@@ -37,6 +37,14 @@ const solarActions = (() => {
             code,
             label,
             unit,
+          ])
+        : undefined,
+      siteFields: models.some((m) => m.template === 'site')
+        ? siteTemplate.fields.map(({ key, label, unit, group }) => [
+            key,
+            label,
+            unit || '',
+            group,
           ])
         : undefined,
       pages: d.pages.map(({ v, kind, notes, link }, j) => ({
@@ -78,7 +86,69 @@ const solarActions = (() => {
     }
     for (const a of ops) {
       const { op, page: n, field: k, text, kind } = a
-      if (op === 'theme') {
+      if (op === 'site') {
+        const group = a.group || 'main',
+          gs = groups(d),
+          s = gs[group]
+        assert(
+          s?.template === 'site',
+          '无对应选址评估来源。请先通过选址评估固定模板创建作品。',
+        )
+        assert(
+          a.params &&
+            typeof a.params === 'object' &&
+            Object.keys(a.params).length,
+          '请调整至少一个选址评估参数',
+        )
+        warnings.add('修改选址评估参数')
+        const nextState = structuredClone(s)
+        for (const [key, value] of Object.entries(a.params)) {
+          const f = siteTemplate.fields.find((item) => item.key === key)
+          assert(
+            f &&
+              (f.type === 'number'
+                ? value === null || (typeof value === 'number' && Number.isFinite(value))
+                : typeof value === 'string'),
+            '参数无效 ' + key,
+          )
+          log((f.label || key) + '　' + nextState.data[key] + ' → ' + value)
+          nextState.data[key] = value
+        }
+        if (group === 'main') d.modelInputs = nextState
+        else d.extraInputs[group] = nextState
+        const before = siteTemplate.snapshot(s),
+          after = siteTemplate.snapshot(nextState)
+        let count = 0
+        d.pages.forEach((p, j) => {
+          if (p.link?.group !== group) return
+          const old = before.pages[p.link.index],
+            fresh = after.pages[p.link.index]
+          assert(
+            old && fresh && p.v.length === fresh.v.length,
+            '选址评估页面结构已变更，请重新插入',
+          )
+          const changedFields = []
+          fresh.v.forEach((value, index) => {
+            if (old.v[index] !== value) changedFields.push(index)
+          })
+          const changedNotes = old.notes !== fresh.notes
+          if (
+            !changedFields.length &&
+            !changedNotes &&
+            p.footerLabel === fresh.footerLabel
+          )
+            return
+          count++
+          log('更新第 ' + (j + 1) + ' 页 · ' + p.v[0])
+          for (const index of changedFields)
+            overwrite(p, index, fresh.v[index], j + 1)
+          if (changedNotes) overwrite(p, 'notes', fresh.notes, j + 1)
+          p.footerLabel = fresh.footerLabel
+        })
+        assert(count, '没有可联动的选址评估页面')
+        if (d.pages.some((p) => !p.link && p.v.some((v) => numbers(v))))
+          log('未绑定模板的手填数字保持原样，请单独复核。')
+      } else if (op === 'theme') {
         assert(Number.isInteger(a.theme) && themes[a.theme])
         if (d.manualTheme) warnings.add('覆盖手选风格')
         d.theme = a.theme

@@ -260,8 +260,16 @@ function gallery(mode) {
       .join('')
     $('.grid').insertAdjacentHTML(
       'beforebegin',
-      '<div class="financeOffers">' + offers + '</div>',
+      `<button class="siteOffer" data-site-template>
+        <span class="siteOfferTag">站点初筛 · 15 页固定模板</span>
+        <strong>重卡充电场站 · 选址评估</strong>
+        <small>从四份选址报告提炼：评分结论、区位货源、需求情景、竞争价格、建设方案、投资门槛与风险行动。填入数据即可生成可编辑 PPT。</small>
+        <b aria-hidden="true">↗</b>
+      </button><div class="financeOffers">${offers}</div>`,
     )
+    document
+      .querySelectorAll('[data-site-template]')
+      .forEach((btn) => (btn.onclick = () => siteTemplate.open()))
     document
       .querySelectorAll('[data-finance-template]')
       .forEach(
