@@ -1,0 +1,236 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+
+const solar = new URL('../solar/', import.meta.url)
+function load(files, expose) {
+  const context = vm.createContext({ structuredClone, console })
+  for (const file of files)
+    vm.runInContext(readFileSync(new URL(file, solar), 'utf8'), context, {
+      filename: file,
+    })
+  vm.runInContext(expose, context)
+  return context
+}
+const text = (value, extra = {}) => ({
+  original: value,
+  value,
+  ...extra,
+})
+function slide(values, notes = '') {
+  const items = values.map((value, id) =>
+    text(typeof value === 'string' ? value : value.value, {
+      id,
+      ...(typeof value === 'string' ? {} : value),
+    }),
+  )
+  return { items, heading: items[0], notes }
+}
+const strip = (s) => s.replace(/\s+/g, '')
+
+test('导入文字转为在线页：封面和要点沿用版式，长文分页且不丢内容', () => {
+  const context = load(
+    ['layouts.js', 'convert.js'],
+    'globalThis.api = { officeOnline, fieldMax, scene };',
+  )
+  const { officeOnline, fieldMax, scene } = context.api
+  const long = '本页用于核对一期建设的投资边界、电力接入与土地条件，所有结论须回到原始依据。'.repeat(13) +
+    '最后一条结论必须完整保留。'
+  const points = Array.from({ length: 20 }, (_, i) => `第 ${i + 1} 项：核对流量、价格、场地与回收假设。`)
+  const source = {
+    fileName: '重卡充电站_投资评估.pptx',
+    slides: [
+      slide(['重卡充电站投资评估', '一期建设方案汇报', '项目组 · 2026年12月'], '封面备注'),
+      slide(['核心投资判断', '总投资与建设范围待正式询价确认。', '两项收入假设须经业务确认。', '测算结果仅作内部初筛。']),
+      slide(['投资边界与核查依据', ...points, long, '页脚说明'], '请核对原文口径。'),
+      slide([{ value: '2 / 4', counter: '2 / 4' }]),
+    ],
+  }
+  const deck = officeOnline.convert(source, {
+    id: '11111111-1111-4111-8111-111111111111',
+    theme: 3,
+    now: '2026-12-22T00:00:00.000Z',
+  })
+  assert.equal(deck.id, '11111111-1111-4111-8111-111111111111')
+  assert.equal(deck.theme, 3)
+  assert.equal(deck.exportName, '重卡充电站_投资评估')
+  assert.equal(deck.origin.type, 'pptx')
+  assert.equal(deck.origin.originalPages, 4)
+  assert.equal(deck.pages[0].kind, 'cover')
+  assert.deepEqual(Array.from(deck.pages[0].v), [
+    '重卡充电站投资评估',
+    '一期建设方案汇报',
+    '项目组 · 2026年12月',
+  ])
+  assert.equal(deck.pages[0].notes, '封面备注')
+  assert.equal(deck.pages[1].kind, 'list')
+  assert.equal(deck.pages[1].v.length, 4)
+  const bullets = deck.pages.filter((p) => p.kind === 'bullets')
+  assert.ok(bullets.length >= 3, '长文和多条要点应分到多个在线页')
+  assert.deepEqual(Array.from(deck.origin.placeholders), [4])
+  assert.match(deck.pages.at(-1).v[0], /未识别到文字/)
+  assert.equal(deck.pages.at(-1).importedEmpty, true)
+  for (const [i, page] of deck.pages.entries()) {
+    assert.ok(['cover', 'list', 'bullets'].includes(page.kind), page.kind)
+    page.v.forEach((value, field) => {
+      assert.equal(typeof value, 'string')
+      assert.ok(Array.from(value).length <= fieldMax(page.kind, field), `第 ${i + 1} 页字段 ${field} 超长`)
+      if (page.kind === 'bullets' && field) assert.ok(Array.from(value).length <= 300)
+    })
+    if (page.kind === 'bullets') assert.ok(page.v.length <= 25)
+  }
+  // Every source paragraph is either a native semantic field or a body row.
+  const generated = bullets.flatMap((p) => p.v.slice(1)).join('')
+  const actual = strip(points.join('') + long + '页脚说明')
+  assert.equal(strip(generated), actual)
+  assert.match(bullets[0].notes, /核对原文口径/)
+  assert.ok(bullets.slice(1).every((p) => !p.notes))
+  // The renderer keeps every paragraph addressable as an editable field.
+  for (const page of bullets) {
+    const index = deck.pages.indexOf(page)
+    const parts = scene(deck, index).filter((part) => part.type === 'text')
+    for (let k = 1; k < page.v.length; k++) {
+      const part = parts.find((item) => item.key === k)
+      assert.ok(part, `第 ${index + 1} 页正文 ${k} 没有渲染`)
+      assert.ok(part.size >= 12)
+      assert.ok(part.y + part.h <= 495, `第 ${index + 1} 页正文 ${k} 超出画布`)
+    }
+  }
+})
+
+test('超长标题不截断原文；续页标题仍符合字段限制', () => {
+  const context = load(['layouts.js', 'convert.js'], 'globalThis.api = officeOnline;')
+  const title = '这是一个用于验证超长标题处理方式的段落'.repeat(5)
+  assert.ok(Array.from(title).length > 80)
+  const body = Array.from({ length: 22 }, (_, i) => `第${i + 1}条：保留原文和标点。`)
+  const deck = context.api.convert({
+    fileName: '标题测试.pptx',
+    slides: [slide([title, ...body])],
+  }, { id: '22222222-2222-4222-8222-222222222222', theme: 6 })
+  assert.ok(deck.pages.length >= 2)
+  assert.ok(deck.pages.every((p) => p.kind === 'bullets'))
+  const first = deck.pages[0]
+  assert.equal(Array.from(first.v[0]).length, 80)
+  assert.match(first.v[0], /…$/)
+  assert.equal(first.v[1], title, '标题原文完整进入正文，不截断')
+  for (const page of deck.pages) {
+    assert.ok(Array.from(page.v[0]).length <= 80)
+    assert.ok(page.v.every((value) => value.length <= 300))
+  }
+})
+
+test('表格按行整理成可编辑内容，相邻短标签合并但不丢单元格', () => {
+  const context = load(
+    ['layouts.js', 'finance-model.js', 'finance.js', 'convert.js', 'actions.js'],
+    'globalThis.api = { officeOnline, solarActions };',
+  )
+  const { officeOnline, solarActions } = context.api
+  const tbl = { localName: 'tbl' }
+  const tc = { localName: 'tc', parentElement: tbl }
+  const cells = [
+    ['项目', '现状', '备注'],
+    ['站点地址', '示例物流园区', '待实地核验'],
+    ['电力条件', '拟接入 1,000 kVA', '正式接入待确认'],
+  ]
+  const tableItems = cells.flatMap((row, r) =>
+    row.map((value, c) => ({
+      value,
+      label: `表格 ${r + 1} 行 ${c + 1} 列`,
+      parent: tc,
+    })),
+  )
+  const deck = officeOnline.convert(
+    {
+      fileName: '表格测试.pptx',
+      slides: [
+        slide([
+          '投资数据',
+          '站点概况',
+          '1,200 kW',
+          '项目总投资',
+          '240 万元',
+          ...tableItems,
+        ]),
+      ],
+    },
+    { id: '44444444-4444-4444-8444-444444444444', theme: 3 },
+  )
+  assert.equal(deck.pages.length, 1, '一个普通表格应留在一张在线页中')
+  const page = deck.pages[0]
+  assert.equal(page.kind, 'bullets')
+  assert.equal(page.v[1], '站点概况 · 1,200 kW · 项目总投资 · 240 万元')
+  assert.equal(page.v[2], '项目｜现状｜备注')
+  assert.equal(page.v[3], '项目：站点地址；现状：示例物流园区；备注：待实地核验')
+  assert.equal(page.v[4], '项目：电力条件；现状：拟接入 1,000 kVA；备注：正式接入待确认')
+  // Cell wording and headings are all present in the semantic rows.
+  for (const row of cells) {
+    for (const cell of row) assert.ok(page.v.slice(1).join('').includes(cell), cell)
+  }
+  // The compacted line stays a normal editable text field.
+  const view = solarActions.describe(deck, 0)
+  assert.equal(view.pages[0].labels.length, page.v.length)
+  assert.equal(view.origin.fileName, '表格测试.pptx')
+  assert.equal(view.origin.originalPages, 1)
+})
+
+test('AI 可逐段修改、一次重排或新增长文页，原稿保持不变', () => {
+  const context = load(
+    ['layouts.js', 'finance-model.js', 'finance.js', 'actions.js'],
+    'globalThis.api = solarActions;',
+  )
+  const actions = context.api
+  const source = {
+    id: '33333333-3333-4333-8333-333333333333',
+    theme: 3,
+    pages: [
+      { kind: 'cover', v: ['导入的演示稿', '副标题', '项目组'] },
+      { kind: 'bullets', v: ['原页面标题', '第一段原文。', '第二段原文。', '第三段原文。'], notes: '原有备注' },
+    ],
+  }
+  const view = actions.describe(source, 1)
+  assert.equal(view.layouts.bullets[0], '导入长文页')
+  assert.deepEqual(Array.from(view.pages[1].labels), ['标题', '正文 1', '正文 2', '正文 3'])
+  assert.deepEqual(Array.from(view.pages[1].v), source.pages[1].v)
+  const plan = actions.propose(source, 1, [
+    { op: 'set', page: 2, field: 1, text: '第一段已由 AI 改写。' },
+    { op: 'set', page: 1, field: 0, text: '封面新标题' },
+    { op: 'set', page: 1, field: 1, text: '新的副标题' },
+    { op: 'set', page: 1, field: 2, text: '新的署名' },
+    { op: 'add', after: 2, kind: 'bullets', values: ['新增的长文页', '正文一', '正文二', '正文三'] },
+  ])
+  assert.equal(plan.deck.pages[1].v[1], '第一段已由 AI 改写。')
+  assert.equal(plan.deck.pages[1].notes, '原有备注')
+  assert.equal(plan.deck.pages[1].v[3], '第三段原文。')
+  assert.deepEqual(Array.from(plan.deck.pages[0].v), ['封面新标题', '新的副标题', '新的署名'])
+  assert.equal(plan.deck.pages[2].kind, 'bullets')
+  assert.equal(plan.deck.pages[2].v.length, 4)
+  assert.equal(source.pages[1].v[1], '第一段原文。', '提案不能修改原稿引用')
+  assert.equal(source.pages.length, 2)
+  const cleared = actions.propose(source, 1, [{ op: 'set', page: 2, field: 2, text: '' }])
+  assert.equal(cleared.deck.pages[1].v[2], '')
+  assert.ok(!cleared.deck.pages[1].v.includes(undefined))
+  // Manual edits are protected and reported like the existing semantic pages.
+  const edited = structuredClone(source)
+  edited.pages[1].manual = [1]
+  const overwrite = actions.propose(edited, 1, [{ op: 'bullets', page: 2, values: ['新标题', '新正文'] }])
+  assert.ok(overwrite.warnings.includes('覆盖手动修改'))
+  assert.equal(overwrite.deck.pages[1].v.length, 2)
+  assert.ok(actions.propose(source, 1, [{ op: 'theme', theme: 6 }]))
+  assert.throws(
+    () => actions.propose(source, 1, [{ op: 'set', page: 2, field: 1, text: '长'.repeat(301) }]),
+    /文字过长/,
+  )
+  assert.throws(
+    () => actions.propose(source, 1, [{ op: 'set', page: 2, field: 4, text: '不存在的字段' }]),
+    /指令不符合/,
+  )
+  assert.throws(
+    () => actions.propose(source, 1, [{ op: 'add', after: 2, kind: 'bullets', values: ['标题', ...Array(25).fill('正文')] }]),
+    /指令不符合/,
+  )
+  assert.throws(
+    () => actions.propose(source, 1, [{ op: 'bullets', page: 1, values: ['不能重排封面'] }]),
+    /仅导入的长文页/,
+  )
+})

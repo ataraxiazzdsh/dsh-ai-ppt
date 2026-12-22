@@ -1035,6 +1035,42 @@ dialog.showing {
 .imported {
   grid-template-columns: 210px minmax(0, 1fr) 340px;
 }
+.imported .toOnline {
+  flex: none;
+  margin: 14px 14px 0;
+  padding: 11px 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.onlineFacts {
+  display: flex;
+  gap: 9px;
+  margin: 14px 0 6px;
+}
+.onlineFacts span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  color: #686872;
+  background: #f3f6fa;
+  border-radius: 9px;
+  font-size: 12px;
+}
+.onlineFacts b {
+  color: #203854;
+  font-size: 21px;
+}
+dialog #onlineTheme {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafafc;
+}
 .officeHead {
   font-weight: 600;
   padding: 17px 15px 15px;

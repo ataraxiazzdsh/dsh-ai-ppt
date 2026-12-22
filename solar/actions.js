@@ -28,6 +28,7 @@ const solarActions = (() => {
       theme: d.theme,
       themes,
       layouts,
+      origin: d.origin,
       models,
       oralFields: models.some((m) => m.tier === 'quick')
         ? finance.quickFields
@@ -51,6 +52,9 @@ const solarActions = (() => {
         page: j + 1,
         kind,
         v,
+        ...(kind === 'bullets'
+          ? { labels: v.map((_, k) => pageLabel(kind, k)) }
+          : {}),
         notes,
         link,
       })),
@@ -75,7 +79,7 @@ const solarActions = (() => {
           '第 ' +
             j +
             ' 页 · ' +
-            (key === 'notes' ? '讲稿' : layouts[p.kind][key + 1]) +
+            (key === 'notes' ? '讲稿' : pageLabel(p.kind, key)) +
             '　' +
             (data[key] || '空') +
             ' → ' +
@@ -243,11 +247,17 @@ const solarActions = (() => {
           log('模型提示 · ' + next.issues.map((x) => x.k).join('、'))
       } else if (op === 'add') {
         get(a.after)
+        const slots =
+          kind === 'bullets'
+            ? bulletLimits.items + 1
+            : layouts[kind]?.length - 1
         assert(
           Object.hasOwn(layouts, kind) &&
             kind !== 'cover' &&
             Array.isArray(a.values) &&
-            a.values.length === layouts[kind].length - 1,
+            (kind === 'bullets'
+              ? a.values.length >= 1 && a.values.length <= slots
+              : a.values.length === slots),
         )
         a.values.forEach((s, i) => validate(kind, i, s))
         d.pages.splice(a.after, 0, page(kind, ...a.values))
@@ -272,6 +282,25 @@ const solarActions = (() => {
           if (p.manual?.includes('kind')) warnings.add('覆盖手选版式')
           p.kind = kind
           log('第 ' + n + ' 页 · ' + layouts[kind][0])
+        } else if (op === 'bullets') {
+          assert(
+            p.kind === 'bullets',
+            '仅导入的长文页可用 bullets 一次重排全部文字',
+          )
+          assert(
+            Array.isArray(a.values) &&
+              a.values.length >= 1 &&
+              a.values.length <= bulletLimits.items + 1,
+            '长文页需要包含标题和最多 ' + bulletLimits.items + ' 段正文',
+          )
+          a.values.forEach((s, i) => validate('bullets', i, s))
+          if (JSON.stringify(p.v) === JSON.stringify(a.values))
+            throw Error('内容没有变化')
+          if (p.manual?.some((k) => typeof k === 'number'))
+            warnings.add('覆盖手动修改')
+          log('重排第 ' + n + ' 页 · ' + p.v[0] + ' → ' + a.values[0])
+          p.manual = p.manual?.filter((k) => typeof k !== 'number')
+          p.v = a.values.slice()
         } else if (op === 'set' || op === 'notes') {
           const notes = op === 'notes'
           if (notes) assert(typeof text === 'string' && text.length <= 3000)
@@ -299,7 +328,7 @@ const solarActions = (() => {
   function validate(kind, k, s) {
     assert(
       typeof s === 'string' &&
-        s.length <= fieldMax(kind, k) &&
+        Array.from(s).length <= fieldMax(kind, k) &&
         (!numeric(kind, k) || validNumber(s)),
       '文字过长或数值无效，字段 ' + k,
     )

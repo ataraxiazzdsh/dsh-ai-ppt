@@ -85,6 +85,7 @@ function edit(d) {
       '添加页面',
       `<div class="choices">${Object.keys(layouts)
         .slice(1)
+        .filter((k) => k !== 'bullets')
         .map((k) => {
           const sample =
             presets.flatMap((t) => t.pages).find((p) => p.kind === k) ||
@@ -130,7 +131,7 @@ function edit(d) {
     input.className = 'inline'
     input.maxLength = fieldMax(p.kind, k)
     input.value = p.v[k]
-    input.setAttribute('aria-label', layouts[p.kind][k + 1])
+    input.setAttribute('aria-label', pageLabel(p.kind, k))
     node.replaceChildren(input)
     input.focus()
     input.select()
@@ -204,8 +205,9 @@ function edit(d) {
  <div class="fields">${v
    .map((val, k) => {
      const half = paired && k > 0 && k < v.length - 1
-     const attrs = `data-field="${k}" maxlength="${fieldMax(kind, k)}" placeholder="请输入${layouts[kind][k + 1]}"`
-     return `<label class="${half ? 'half' : ''}">${layouts[kind][k + 1]}${!k || half || kind === 'cover' ? `<input ${attrs} value="${esc(val)}" ${numeric(kind, k) ? 'inputmode="decimal"' : ''}>` : `<textarea rows="3" ${attrs}>${esc(val)}</textarea>`}</label>`
+     const label = pageLabel(kind, k)
+     const attrs = `data-field="${k}" maxlength="${fieldMax(kind, k)}" placeholder="请输入${label}"`
+     return `<label class="${half ? 'half' : ''}">${label}${!k || half || kind === 'cover' ? `<input ${attrs} value="${esc(val)}" ${numeric(kind, k) ? 'inputmode="decimal"' : ''}>` : `<textarea rows="${kind === 'bullets' ? '4' : '3'}" ${attrs}>${esc(val)}</textarea>`}</label>`
    })
    .join('')}</div>
  ${kind === 'chart' ? '<small>数据仅支持非负数字，单位请写在标题中。</small>' : ''}
@@ -435,10 +437,12 @@ async function rewrite(d, i, apply) {
   const keys = (
     kind === 'cover'
       ? [0, 1]
-      : standard.includes(kind)
-        ? [1, 2, 3]
-        : [v.length - 1]
-  ).filter((k) => v[k].trim())
+      : kind === 'bullets'
+        ? v.map((_, k) => k)
+        : standard.includes(kind)
+          ? [1, 2, 3]
+          : [v.length - 1]
+  ).filter((k) => v[k]?.trim())
   if (!keys.length) return notify('请先填写要改写的文案')
   modal(
     'AI 改写本页',
@@ -466,7 +470,7 @@ async function rewrite(d, i, apply) {
         keys
           .map(
             (k, j) =>
-              `<label>原文 · ${esc(v[k])}<textarea rows="2" maxlength="${fieldMax(kind, k)}">${esc(cleanCopy(rows[j], fieldMax(kind, k), 55))}</textarea></label>`,
+              `<label>原文 · ${esc(v[k])}<textarea rows="${kind === 'bullets' ? '3' : '2'}" maxlength="${fieldMax(kind, k)}">${esc(cleanCopy(rows[j], fieldMax(kind, k), kind === 'bullets' && k ? fieldMax(kind, k) : 55))}</textarea></label>`,
           )
           .join('') + '<button class="primary" id="apply">应用改写</button>'
       output.querySelector('#apply').onclick = () => {

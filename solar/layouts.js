@@ -141,8 +141,17 @@ const layouts = {
 }
 layouts.section = ['章节过渡', '章节标题', '章节编号', '本章要点']
 layouts.closing = ['结束页', '结束语', '下一步', '联系人']
+// Imported slides can contain many paragraphs or table cells. Unlike the
+// creative layouts above, online long-form pages keep a variable text list.
+layouts.bullets = ['导入长文页', '标题', '正文段落']
+const bulletLimits = { title: 80, body: 300, items: 24 }
 function page(kind, ...v) {
+  if (kind === 'bullets') return { kind, v: v.map((s) => s ?? '') }
   return { kind, v: layouts[kind].slice(1).map((_, i) => v[i] ?? '') }
+}
+function pageLabel(kind, key) {
+  if (kind === 'bullets') return key ? '正文 ' + key : '标题'
+  return layouts[kind]?.[key + 1] || '内容'
 }
 const presets = [
   {
@@ -266,6 +275,8 @@ const presets = [
 ]
 const padded = (n) => String(n).padStart(2, '0')
 function fieldMax(kind, k) {
+  if (kind === 'bullets')
+    return k === 0 ? bulletLimits.title : bulletLimits.body
   if (!k) return kind === 'cover' ? 40 : 32
   if (kind === 'cover' || kind === 'closing' || kind === 'section')
     return kind === 'section' && k === 1 ? 4 : 40
@@ -337,6 +348,8 @@ function pageScene(d, i) {
     v.findLastIndex((value) => value.trim()),
   )
   const photo = d.pages[i].photo
+  if (kind === 'bullets')
+    return bulletScene({ d, i, parts, text, rect })
   if (t === reportTheme || kind === 'section' || kind === 'closing') {
     if (reportScene({ d, i, parts, text, rect, slots })) return parts
   }
@@ -513,12 +526,113 @@ function slide(d, i, interactive = false) {
         return `<div class="shape" style="${pos}background:${o.color}"></div>`
       const attrs =
         interactive && o.key !== null
-          ? ` data-key="${o.key}" title="点击修改${layouts[d.pages[i].kind][o.key + 1]}"`
+          ? ` data-key="${o.key}" title="点击修改${pageLabel(d.pages[i].kind, o.key)}"`
           : ''
       return `<div class="txt"${attrs} style="${pos}color:${o.color};font-size:${o.size / 10}cqw;font-weight:${o.bold ? 700 : 400}">${esc(o.str)}</div>`
     })
     .join('')
   return `<div class="slide">${art(d.theme, cover)}${html}</div>`
+}
+
+// Online pages created from an imported PPTX can contain any number of
+// paragraphs. Keep every paragraph as its own editable field and fit the
+// typography to the page. The native exporter consumes these same text parts.
+function bulletScene({ d, i, parts, text, rect }) {
+  const { v, kind } = d.pages[i],
+    t = d.theme,
+    report = t === reportTheme,
+    c = colors[t],
+    a = accents[t],
+    p = panels[t],
+    muted = report ? '#60636a' : c,
+    light = report ? '#d9dde2' : p
+  if (report) {
+    text(0, 46, 35, 910, 50, 31, true, c)
+    rect(48, 94, 905, 1.3, light)
+    rect(48, 92, 70, 4, a)
+    rect(48, 511, 905, 1, light)
+    const label = d.pages[i].footerLabel || d.pages[0]?.v?.[0]
+    if (label) text(label, 143, 522, 664, 24, 13, false, muted)
+    text(
+      padded(i + 1) + '  /  ' + padded(d.pages.length),
+      48,
+      521,
+      90,
+      24,
+      14,
+      true,
+      muted,
+    )
+  } else {
+    text(0, 68, 55, 864, 64, 38, true, c)
+    text(
+      padded(i + 1) + '  /  ' + padded(d.pages.length),
+      838,
+      497,
+      120,
+      33,
+      17,
+      true,
+      a,
+    )
+  }
+  const x = report ? 72 : 96,
+    mark = report ? 58 : 79,
+    width = report ? 850 : 812,
+    top = report ? 137 : 143,
+    available = report ? 342 : 337
+  const rows = v
+    .slice(1)
+    .map((value, index) => ({ value, key: index + 1 }))
+    .filter(({ value }) => value.trim())
+  rect(report ? 48 : 68, report ? 124 : 126, report ? 905 : 864, report ? 372 : 354, p)
+  rect(report ? 48 : 68, report ? 124 : 126, 4, report ? 372 : 354, a)
+  if (!rows.length) {
+    text('本页没有正文，可在右侧添加文字。', x, top + 8, width, 42, 18, false, muted)
+    return parts
+  }
+  const weights = (value) =>
+    value.split('\n').map((line) =>
+      Array.from(line).reduce(
+        (sum, ch) => sum + (ch.codePointAt(0) < 128 ? 0.57 : 1),
+        0,
+      ),
+    )
+  const measured = (size) =>
+    rows.map((row) => {
+      const lines = weights(row.value).reduce(
+        (sum, units) => sum + Math.max(1, Math.ceil(units / (width / size))),
+        0,
+      )
+      return { ...row, lines, height: lines * size * 1.32 }
+    })
+  let size = 22,
+    boxes
+  while (size >= 12) {
+    boxes = measured(size)
+    const needed = boxes.reduce((sum, box) => sum + box.height, 0)
+    const gaps = Math.max(0, boxes.length - 1) * Math.min(7, size * 0.32)
+    if (needed + gaps <= available) break
+    size--
+  }
+  size = Math.max(12, size)
+  boxes = measured(size)
+  const total = boxes.reduce((sum, box) => sum + box.height, 0)
+  const gap =
+    boxes.length > 1
+      ? Math.max(
+          Math.min(4, size * 0.18),
+          Math.min(10, (available - total) / (boxes.length - 1)),
+        )
+      : 0
+  const contentHeight = total + gap * Math.max(0, boxes.length - 1)
+  let y = top + Math.max(0, (available - contentHeight) * 0.2)
+  for (const box of boxes) {
+    rect(mark, y + size * 0.52, 4.5, 4.5, a)
+    text(box.key, x, y, width, box.height + 1, size, false, c)
+    y += box.height + gap
+  }
+  return parts
 }
 
 // A shared scene keeps browser, slide show and exported geometry in sync.

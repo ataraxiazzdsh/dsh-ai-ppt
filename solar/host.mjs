@@ -11,7 +11,7 @@ async function writeJsonAtomic(path, data) {
 }
 
 const assets = new Set(
-  'index.html style.css pptx.js zip.js layouts.js export.js fill.js editor.js compose.js materials.js finance-model.js finance.js truck.js chat.js app.js bridge.js actions.js dsh.css'.split(
+  'index.html style.css pptx.js zip.js layouts.js export.js convert.js fill.js editor.js compose.js materials.js finance-model.js finance.js truck.js chat.js app.js bridge.js actions.js dsh.css'.split(
     ' ',
   ),
 )
@@ -99,7 +99,7 @@ export function installSlides(ctx, settings) {
   )
   tool(
     'ai_ppt_edit',
-    '将用户要求的全部修改作为一个 JSON 数组提交一次。先 ai_ppt_read。页码从1起，按顺序执行。支持 {"op":"set","page":2,"field":0,"text":"标题"}、{"op":"notes","page":2,"text":"讲稿"}、{"op":"add","after":2,"kind":"list","values":["标题","一","二","三"]}、{"op":"layout","page":2,"kind":"cards"}、{"op":"theme","theme":6}、{"op":"move","page":2,"to":3}、{"op":"delete","page":2}、{"op":"finance","group":"main","params":{"R_trips":50}}、{"op":"site","group":"main","params":{"midDemand":600}}。可用 {"op":"analysis","group":"main","after":2} 插入与财务模型联动的敏感性分析。财务数字只能用模型计算，百分比用小数；选址评估参数见 siteFields，更新后联动刷新由该模板生成的页面。重要更改等待用户在编辑器确认。不要直接写文件。',
+    '将用户要求的全部修改作为一个 JSON 数组提交一次。先 ai_ppt_read。页码从1起，按顺序执行。支持 {"op":"set","page":2,"field":0,"text":"标题"}、{"op":"notes","page":2,"text":"讲稿"}、{"op":"add","after":2,"kind":"list","values":["标题","一","二","三"]}、{"op":"layout","page":2,"kind":"cards"}、{"op":"theme","theme":6}、{"op":"move","page":2,"to":3}、{"op":"delete","page":2}、{"op":"finance","group":"main","params":{"R_trips":50}}、{"op":"site","group":"main","params":{"midDemand":600}}。可用 {"op":"analysis","group":"main","after":2} 插入与财务模型联动的敏感性分析。财务数字只能用模型计算，百分比用小数；选址评估参数见 siteFields，更新后联动刷新由该模板生成的页面。从 PPTX 转入的 kind="bullets" 长文页含标题 v[0] 和任意多的正文 v[1..]，labels 给出字段名：set 可逐段改字（text 传空字符串可清空一段）；{"op":"bullets","page":2,"values":["标题","正文一","正文二"]} 可一次重排该页全部文字；也可用 {"op":"add","after":2,"kind":"bullets","values":["标题","正文一","正文二"]} 新增长文页。每段正文最多 300 字，整页最多 24 段。重要更改等待用户在编辑器确认。不要直接写文件。',
     {
       revision: { type: 'string' },
       operations: { type: 'string', description: 'JSON 数组字符串' },

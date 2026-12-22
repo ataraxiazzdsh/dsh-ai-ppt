@@ -52,9 +52,10 @@ async function openFile(file) {
     const xmls = new Map(
       slides.filter((s) => s.tagged).map((s) => [s.name, s.xml]),
     )
-    output.innerHTML = `<p>${esc(file.name)} · ${slides.length} 页 · ${fields.size} 个字段</p><form>${Array.from(fields, ([key, n]) => `<label>${esc(key)}${n > 1 ? '（共 ' + n + ' 处）' : ''}<input required maxlength="500" placeholder="填写${esc(key)}"></label>`).join('')}<button class="primary">填入并下载 PPTX</button></form><button class="secondary" id="editOriginal">按原文逐页编辑</button>`
+    output.innerHTML = `<p>${esc(file.name)} · ${slides.length} 页 · ${fields.size} 个字段</p><form>${Array.from(fields, ([key, n]) => `<label>${esc(key)}${n > 1 ? '（共 ' + n + ' 处）' : ''}<input required maxlength="500" placeholder="填写${esc(key)}"></label>`).join('')}<button class="primary">填入并下载 PPTX</button></form><button class="secondary" id="editOriginal">按原文逐页编辑</button><button class="primary" id="toOnline">转为在线稿 · 可由 AI 修改</button>`
     bulkFields(output, fields)
     $('#editOriginal').onclick = () => officeEditor(deck)
+    $('#toOnline').onclick = () => onlineDialog(deck, (next) => edit(next))
     output.querySelector('form').onsubmit = async (e) => {
       e.preventDefault()
       const button = e.target.querySelector('button')
@@ -167,6 +168,38 @@ async function relations(zip, name) {
   }
   return map
 }
+// Speaker notes live in a related notesSlide. Keep their paragraphs as plain
+// text for the online draft; never copy the automatic slide number placeholder.
+async function slideNotes(zip, name) {
+  const links = await relations(zip, name)
+  for (const target of links.values()) {
+    if (!/^ppt\/notesSlides\/notesSlide\d+\.xml$/i.test(target)) continue
+    const entry = zip.file(target)
+    if (!entry) return ''
+    let xml
+    try {
+      xml = await readXML(entry)
+    } catch {
+      return ''
+    }
+    const paragraphs = []
+    for (const shape of Array.from(
+      xml.getElementsByTagNameNS(presNS, 'sp'),
+    )) {
+      const type = firstXML(shape, 'ph', presNS)?.getAttribute('type')
+      if (['sldNum', 'hdr', 'ftr', 'dt'].includes(type)) continue
+      for (const p of allXML(shape, 'p')) {
+        const text = allXML(p, 't')
+          .map((run) => run.textContent)
+          .join('')
+          .trim()
+        if (text) paragraphs.push(text)
+      }
+    }
+    if (paragraphs.length) return paragraphs.join('\n')
+  }
+  return ''
+}
 // Split at line breaks and automatic fields. An edit never overwrites a slide number.
 function segments(xml) {
   const list = []
@@ -220,6 +253,7 @@ async function parseOffice(zip, fileName) {
     const slide = indexOfficeSlide(deck, path, xml, index)
     deck.items.push(...slide.items)
     slide.originalIndex = index
+    slide.notes = await slideNotes(zip, path)
 
     deck.slides.push(slide)
   }
@@ -418,13 +452,43 @@ function layoutView(deck, s, images) {
   return `<div class="officeCanvas" style="aspect-ratio:${width}/${height};background:${fill}">${img ? '<img alt="" style="inset:0;width:100%;height:100%" src="' + img + '">' : ''}${shapes || '<div class="chartGhost" style="inset:0">此页未识别到可编辑文字</div>'}</div>`
 }
 
+function onlineDialog(deck, onConvert) {
+  const sample = officeOnline.convert(deck, {
+    theme: 3,
+    id: '00000000-0000-0000-0000-000000000000',
+    now: '',
+  })
+  const count = sample.pages.length,
+    empty = sample.origin.placeholders,
+    lists = sample.pages.filter((p) => ['cover', 'list'].includes(p.kind)).length
+  modal(
+    '转为在线演示稿',
+    `<p>保留原文件的文字、页序和演讲备注，整理为插件自己的在线版式。转换后会立即保存到「我的作品」并打开在线编辑器，可直接修改或交给目标对话的 AI 改稿。</p>
+ <label>在线稿风格<select id="onlineTheme">${themes.map((name, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+ <div class="onlineFacts"><span><b>${deck.slides.length}</b> 原始页</span><span><b>${count}</b> 在线页</span><span><b>${sample.pages.reduce((n, p) => n + Math.max(0, p.v.length - 1), 0)}</b> 正文段</span></div>
+ <p class="solarWarn">在线稿按文字重排。${lists ? `${lists} 页套用封面或要点版式，其余使用` : '全部页面使用'}可容纳多段文字的长文页，表格按行整理并合并相邻短标签。原始字体、图片、图表数据、动画和特殊效果不会迁入在线稿，原 PPTX 保持不变。</p>${empty.length ? `<p class="solarWarn">第 ${empty.join('、')} 页未识别到可编辑文字，在线稿中保留了占位页。</p>` : ''}
+ <div class="tools"><button class="secondary" id="onlineCancel">取消</button><button class="primary" id="onlineConfirm">转换并打开在线编辑器</button></div>`,
+  )
+  $('#onlineCancel').onclick = () => $('dialog').close()
+  $('#onlineConfirm').onclick = () => {
+    const next = officeOnline.convert(deck, {
+      theme: +$('#onlineTheme').value,
+      id: crypto.randomUUID(),
+      now: new Date().toISOString(),
+    })
+    $('dialog').close()
+    onConvert(next)
+    notify('已转为在线稿并保存，可用 DSH 改稿')
+  }
+}
+
 function officeEditor(deck) {
   $('dialog').close()
   const { items, slides, fileName } = deck
   const root = frame('edit')
   root.innerHTML = `<header><div class="tools"><button id="leave">‹　首页</button><b id="title">${esc(fileName)}</b><small id="status"></small></div>
  <div class="tools"><button id="officeUndo">↶ 撤销</button><button id="officeRedo">↷ 重做</button><button id="findAll">查找替换</button><button class="secondary" id="keep">存为模板</button><button class="primary" id="saveFile">下载 PPTX</button></div></header>
- <div class="editor imported"><div class="rail"><button class="aiInsert" id="chatAdd">✦ 对话加页</button><button class="financeInsert" id="insertFinance">＋ 财务结论</button><div class="officeHead">幻灯片　${slides.length}</div><div id="pageList"></div></div>
+ <div class="editor imported"><div class="rail"><button class="primary toOnline" id="toOnline">转为在线稿 · 可由 AI 修改</button><button class="aiInsert" id="chatAdd">✦ 对话加页</button><button class="financeInsert" id="insertFinance">＋ 财务结论</button><div class="officeHead">幻灯片　${slides.length}</div><div id="pageList"></div></div>
  <div class="stage"><div class="row bar"><b id="slideInfo"></b><div><button id="prevSlide">← 上一页</button><button id="nextSlide">下一页 →</button></div></div>
  <div class="center"><div id="officePreview"></div></div>
  <div class="guide">文字位置示意 · 点击定位编辑　｜　图表和特殊效果以 PowerPoint 为准</div></div>
@@ -579,6 +643,11 @@ function officeEditor(deck) {
     },
   })
   $('#chatAdd').onclick = () => openSlideChat(slideContext())
+  $('#toOnline').onclick = () =>
+    onlineDialog(deck, (next) => {
+      window.removeEventListener('beforeunload', beforeLeave)
+      edit(next)
+    })
   $('#insertFinance').onclick = () => finance.open(slideContext())
   $('#prevSlide').onclick = () => show(current - 1)
   $('#nextSlide').onclick = () => show(current + 1)

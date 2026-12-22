@@ -40,7 +40,10 @@ test('编辑器清单和编辑器静态文件', async (t) => {
   const html = await (await fetch(base + 'index.html')).text()
   assert.ok(html.includes('bridge.js'))
   assert.ok(html.includes('layouts.js'))
+  assert.ok(html.includes('convert.js'))
   assert.ok(!html.includes('site.js'))
+  assert.match(tools.get('ai_ppt_edit').description, /kind="bullets"/)
+  assert.match(tools.get('ai_ppt_edit').description, /最多 300 字/)
   for (const [, name] of html.matchAll(
     /(?:href|src)="([\w.-]+\.(?:js|css)(?:\?[^"]*)?)"/g,
   )) {

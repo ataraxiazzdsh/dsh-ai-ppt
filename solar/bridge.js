@@ -185,7 +185,10 @@ window.solarDSH = (() => {
     last = value
     revision = crypto.randomUUID()
     clearTimeout(delay)
-    delay = setTimeout(() => record(d), 400)
+    // The first state of an opened or imported work is written immediately so
+    // it is available as an online draft before the next keystroke.
+    if (!sent) record(d)
+    else delay = setTimeout(() => record(d), 400)
   }
   function leave() {
     if (current) {
@@ -333,11 +336,23 @@ window.solarDSH = (() => {
       !Array.isArray(deck.pages) ||
       !deck.pages.length ||
       deck.pages.some(
-        (p) =>
-          !Object.hasOwn(layouts, p.kind) ||
-          !Array.isArray(p.v) ||
-          p.v.length !== layouts[p.kind].length - 1 ||
-          p.v.some((s) => typeof s !== 'string'),
+        (p) => {
+          if (
+            !Object.hasOwn(layouts, p.kind) ||
+            !Array.isArray(p.v) ||
+            p.v.some((s) => typeof s !== 'string')
+          )
+            return true
+          if (p.kind === 'bullets')
+            return (
+              !p.v.length ||
+              p.v.length > bulletLimits.items + 1 ||
+              p.v.some(
+                (s, k) => Array.from(s).length > fieldMax(p.kind, k),
+              )
+            )
+          return p.v.length !== layouts[p.kind].length - 1
+        },
       )
     )
       throw Error('草稿结构无效，请使用历史版本。')
