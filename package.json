@@ -1,6 +1,6 @@
 {
   "name": "dsh-ai-ppt",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "叠页 AI PPT · 独立演示编辑器和重卡充电站投资测算",
   "type": "module",

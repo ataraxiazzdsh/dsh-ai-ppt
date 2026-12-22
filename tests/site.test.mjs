@@ -21,7 +21,7 @@ const close = (actual, expected, epsilon = 1e-8) =>
 
 test('选址评估模板生成十五页，数值、口径与备注可核对', () => {
   const context = load(
-    ['layouts.js', 'site.js'],
+    ['layouts.js'],
     'globalThis.template = siteTemplate; globalThis.layoutCheck = (v) => { const errors = []; v.pages.forEach((p, i) => p.v.forEach((s, k) => { if ([...String(s)].length > fieldMax(p.kind, k) || (numeric(p.kind, k) && !validNumber(s))) errors.push([i + 1, p.kind, k]); })); return errors; }',
   )
   const template = context.template
@@ -67,7 +67,7 @@ test('选址评估模板生成十五页，数值、口径与备注可核对', ()
 })
 
 test('空白模板不虚构数值；有数据时才计算缺口和回收期', () => {
-  const context = load(['layouts.js', 'site.js'], 'globalThis.template = siteTemplate')
+  const context = load(['layouts.js'], 'globalThis.template = siteTemplate')
   const template = context.template
   const blank = template.snapshot({ template: 'site', data: template.blankData() })
   assert.equal(blank.pages.length, 15)
@@ -98,7 +98,7 @@ test('空白模板不虚构数值；有数据时才计算缺口和回收期', ()
 
 test('选址参数更新保持原稿不变，只重算绑定页面', () => {
   const context = load(
-    ['layouts.js', 'finance-model.js', 'finance.js', 'site.js', 'actions.js'],
+    ['layouts.js', 'finance-model.js', 'finance.js', 'actions.js'],
     'globalThis.api = { template: siteTemplate, actions: solarActions }',
   )
   const { template, actions } = context.api

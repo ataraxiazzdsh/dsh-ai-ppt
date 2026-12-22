@@ -39,8 +39,10 @@ test('编辑器清单和编辑器静态文件', async (t) => {
     'http://127.0.0.1:' + server.address().port + route.path + '/solar/'
   const html = await (await fetch(base + 'index.html')).text()
   assert.ok(html.includes('bridge.js'))
+  assert.ok(html.includes('layouts.js'))
+  assert.ok(!html.includes('site.js'))
   for (const [, name] of html.matchAll(
-    /(?:href|src)="([\w.-]+\.(?:js|css))"/g,
+    /(?:href|src)="([\w.-]+\.(?:js|css)(?:\?[^"]*)?)"/g,
   )) {
     const res = await fetch(base + name)
     assert.ok(res.ok, name)
