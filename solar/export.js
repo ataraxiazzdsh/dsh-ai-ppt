@@ -48,10 +48,13 @@ async function download(d, asFile = false) {
         const background = d.pages[i].layout?.background || {
             color: '#ffffff',
           },
+          palette = nativePaletteFor(d),
           image = background.asset && d.assets?.[background.asset]
-        sheet.background = image
-          ? { data: image }
-          : { color: (background.color || '#ffffff').slice(1) }
+        sheet.background = palette
+          ? { color: palette.base.slice(1) }
+          : image
+            ? { data: image }
+            : { color: (background.color || '#ffffff').slice(1) }
       } else sheet.background = { data: backgrounds[kind === 'cover' ? 0 : 1] }
       drawNative(ppt, sheet, d, i)
     })
@@ -235,6 +238,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
   const page = d.pages[i],
     model = page.layout || { parts: [] },
     assets = d.assets || {},
+    palette = nativePaletteFor(d),
     sx = width / 1000,
     sy = height / 562.5,
     hex = (color, fallback = '1D1D1A') => {
@@ -265,7 +269,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
       sheet.addShape(ppt.ShapeType.rect, {
         ...rect,
         fill: {
-          color: hex(part.fill?.color, 'FFFFFF'),
+          color: hex(nativePaint(part.fill?.color, palette, 'fill'), 'FFFFFF'),
           transparency: transparency(part.fill?.opacity),
         },
         line: { transparency: 100 },
@@ -282,7 +286,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
         sheet.addShape(ppt.ShapeType.rect, {
           ...rect,
           fill: {
-            color: hex(part.fill.color, 'FFFFFF'),
+            color: hex(nativePaint(part.fill.color, palette, 'fill'), 'FFFFFF'),
             transparency: transparency(part.fill.opacity),
           },
           line: { transparency: 100 },
@@ -294,7 +298,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
           bold: !!text.bold,
           italic: !!text.italic,
           underline: text.underline ? { style: 'sng' } : undefined,
-          color: hex(text.color),
+          color: hex(nativePaint(text.color, palette, 'text')),
           fontFace: text.font || 'Microsoft YaHei',
           align: align(text.align),
           breakLine: true,
@@ -315,7 +319,7 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
           fontSize: first.pt || first.size * 0.96,
           bold: !!first.bold,
           italic: !!first.italic,
-          color: hex(first.color),
+          color: hex(nativePaint(first.color, palette, 'text')),
           paraSpaceAfter: 0,
           paraSpaceBefore: 0,
         },
@@ -331,9 +335,16 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
             text: texts.map(valueOf).join('\n'),
             options: {
               ...(cell.fill
-                ? { fill: { color: hex(cell.fill.color, 'FFFFFF') } }
+                ? {
+                    fill: {
+                      color: hex(
+                        nativePaint(cell.fill.color, palette, 'fill'),
+                        'FFFFFF',
+                      ),
+                    },
+                  }
                 : {}),
-              color: hex(first.color),
+              color: hex(nativePaint(first.color, palette, 'text')),
               bold: !!first.bold,
               italic: !!first.italic,
               fontSize: first.pt || first.size * 0.96 || 15,
@@ -355,7 +366,11 @@ function drawOriginalNative(ppt, sheet, d, i, width, height) {
         margin: pad,
         fontFace: 'Microsoft YaHei',
         autoPage: false,
-        border: { type: 'solid', pt: 0.75, color: hex(edge, 'D9DDE2') },
+        border: {
+          type: 'solid',
+          pt: 0.75,
+          color: hex(nativePaint(edge, palette, 'line'), 'D9DDE2'),
+        },
       })
     }
   }

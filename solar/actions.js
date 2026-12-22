@@ -156,6 +156,7 @@ const solarActions = (() => {
         assert(Number.isInteger(a.theme) && themes[a.theme])
         if (d.manualTheme) warnings.add('覆盖手选风格')
         d.theme = a.theme
+        if (d.pages.some((p) => p.kind === 'original')) d.nativeTheme = a.theme
         d.manualTheme = false
         d.pages.forEach((p) => delete p.theme)
         log('切换风格 · ' + themes[a.theme])

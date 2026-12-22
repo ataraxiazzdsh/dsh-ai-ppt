@@ -374,6 +374,144 @@ test('保留原版式转换：背景、形状、字体、图片与表格进入�
   assert.match(html, /原稿标题/)
 })
 
+test('原版式在线稿切换全局风格：只重绘配色与背景，保留几何、图片和可编辑文字', () => {
+  const context = load(
+    ['layouts.js', 'convert.js'],
+    'globalThis.api = { officeOnline, slide, nativePaletteFor, nativePalettes };',
+  )
+  const { officeOnline, slide, nativePaletteFor, nativePalettes } = context.api
+  const model = {
+    background: { color: '#ffffff', asset: 'paper' },
+    fields: ['经营结论', '比较维度', '6泊位起步'],
+    warnings: [],
+    parts: [
+      {
+        type: 'image',
+        asset: 'logo',
+        x: 836,
+        y: 518,
+        w: 104,
+        h: 23,
+      },
+      {
+        type: 'rect',
+        x: 48,
+        y: 92,
+        w: 70,
+        h: 4,
+        fill: { color: '#c00000', opacity: 1 },
+      },
+      {
+        type: 'textbox',
+        x: 46,
+        y: 35,
+        w: 910,
+        h: 50,
+        items: [
+          {
+            key: 0,
+            size: 30,
+            bold: true,
+            color: '#1d1d1a',
+            align: 'left',
+          },
+          {
+            key: null,
+            text: '页脚说明',
+            size: 13,
+            color: '#60636a',
+          },
+        ],
+      },
+      {
+        type: 'table',
+        x: 70,
+        y: 148,
+        w: 860,
+        h: 164,
+        colWidths: [180, 340, 340],
+        rowHeights: [82, 82],
+        rows: [
+          [
+            {
+              fill: { color: '#c00000', opacity: 1 },
+              border: '#d9dde2',
+              padding: 6.75,
+              anchor: 'ctr',
+              items: [{ key: 1, size: 18, color: '#ffffff' }],
+            },
+          ],
+          [
+            {
+              fill: { color: '#f3f5f7', opacity: 1 },
+              border: '#d9dde2',
+              padding: 6.75,
+              anchor: 't',
+              items: [{ key: 2, size: 18, color: '#1d1d1a' }],
+            },
+          ],
+        ],
+      },
+    ],
+  }
+  const source = {
+    fileName: '全局风格验证.pptx',
+    assets: {
+      paper: 'data:image/png;base64,UEFQRVI=',
+      logo: 'data:image/png;base64,TE9HTw==',
+    },
+    slides: [{ onlineLayout: model, notes: '', items: [] }],
+  }
+  const original = officeOnline.convert(source, {
+    mode: 'preserve',
+    id: '77777777-7777-4777-8777-777777777777',
+  })
+  assert.equal(original.theme, 6, '未手动换肤时以数字能源汇报作为新增页面的默认风格')
+  assert.equal(nativePaletteFor(original), null, '默认仍保持原稿外观')
+  const raw = slide(original, 0, true)
+  assert.equal((raw.match(/class="nativeImage"/g) || []).length, 2)
+  assert.match(raw, /background:#c00000/)
+  assert.match(raw, /background:#f3f5f7/)
+  assert.match(raw, /data:image\/png;base64,UEFQRVI=/)
+
+  for (const theme of [0, 1, 2, 3, 4, 5, 6]) {
+    const restyled = slide({ ...original, theme, nativeTheme: theme }, 0, true)
+    assert.ok(
+      restyled.includes(`background:${nativePalettes[theme].base}`),
+      `主题 ${theme} 的背景生效`,
+    )
+    assert.match(restyled, /data-key="0"/)
+    assert.match(restyled, /data-key="2"/)
+    assert.ok(
+      restyled.includes('data:image/png;base64,TE9HTw=='),
+      'Logo 图片不随配色改动',
+    )
+  }
+
+  const fresh = slide({ ...original, theme: 2, nativeTheme: 2 }, 0, true)
+  assert.match(fresh, /background:#e1f2eb/)
+  assert.match(fresh, /background:#137560/)
+  assert.match(fresh, /background:#f8fffc/)
+  assert.match(fresh, /color:#133f39/)
+  assert.match(fresh, /color:#3b7168/)
+  assert.match(fresh, /color:#ffffff/, '表头白字保持对比')
+  assert.ok(!fresh.includes('#c00000'), '原稿红色强调已换为当前主题强调色')
+  assert.ok(!fresh.includes('#f3f5f7'), '原稿浅灰底面已换为当前主题面板色')
+  assert.ok(!fresh.includes('UEFQRVI='), '换肤后使用主题背景，不再叠加原纯色位图')
+  assert.equal((fresh.match(/class="nativeImage"/g) || []).length, 1)
+
+  const dark = slide({ ...original, theme: 0, nativeTheme: 0 }, 0, true)
+  assert.match(dark, /color:#ffffff/)
+  assert.match(dark, /color:#101231/, '深色主题的表头使用深色文字')
+  assert.match(dark, /background:#22264c/)
+
+  const savedBeforeUpgrade = { ...original, theme: 2, manualTheme: true }
+  assert.equal(nativePaletteFor(savedBeforeUpgrade), nativePalettes[2])
+  assert.match(slide(savedBeforeUpgrade, 0, true), /background:#e1f2eb/)
+  assert.deepEqual(model.parts[1].fill, { color: '#c00000', opacity: 1 })
+  assert.equal(model.parts[2].items[0].color, '#1d1d1a', '重绘不修改原稿模型')
+})
+
 test('保真在线稿可由 AI 原位改写，样式结构保持不变', () => {
   const context = load(
     ['layouts.js', 'finance-model.js', 'finance.js', 'actions.js'],
@@ -450,4 +588,111 @@ test('保真在线稿可由 AI 原位改写，样式结构保持不变', () => {
       ]),
     /指令不符合/,
   )
+  const restyled = actions.propose(source, 0, [{ op: 'theme', theme: 4 }])
+  assert.equal(restyled.deck.theme, 4)
+  assert.equal(restyled.deck.nativeTheme, 4, 'AI 换风格也重绘原版式页')
+  assert.deepEqual(restyled.deck.pages[0].layout, before)
+  assert.deepEqual(restyled.deck.pages[0].v, source.pages[0].v)
+  assert.match(restyled.changes.join('\n'), /切换风格 · 墨金典雅/)
+})
+
+test('保真 PPTX 导出使用当前全局风格，图片和可编辑对象不丢失', () => {
+  const context = load(
+    ['layouts.js', 'export.js'],
+    'globalThis.api = { drawOriginalNative, nativePalettes };',
+  )
+  const { drawOriginalNative, nativePalettes } = context.api
+  const layout = {
+    background: { color: '#ffffff', asset: 'paper' },
+    parts: [
+      { type: 'image', asset: 'logo', x: 836, y: 518, w: 104, h: 23 },
+      {
+        type: 'rect',
+        x: 48,
+        y: 92,
+        w: 70,
+        h: 4,
+        fill: { color: '#c00000', opacity: 1 },
+      },
+      {
+        type: 'textbox',
+        x: 46,
+        y: 35,
+        w: 910,
+        h: 50,
+        items: [{ key: 0, size: 30, pt: 28.8, bold: true, color: '#1d1d1a' }],
+      },
+      {
+        type: 'table',
+        x: 70,
+        y: 148,
+        w: 860,
+        h: 164,
+        colWidths: [520, 340],
+        rowHeights: [82, 82],
+        rows: [
+          [
+            {
+              fill: { color: '#c00000', opacity: 1 },
+              border: '#d9dde2',
+              padding: 6.75,
+              anchor: 'ctr',
+              items: [{ key: 1, size: 18, color: '#ffffff' }],
+            },
+          ],
+          [
+            {
+              fill: { color: '#f3f5f7', opacity: 1 },
+              border: '#d9dde2',
+              padding: 6.75,
+              anchor: 't',
+              items: [{ key: 2, size: 18, color: '#1d1d1a' }],
+            },
+          ],
+        ],
+      },
+    ],
+  }
+  const deck = {
+    theme: 2,
+    nativeTheme: 2,
+    assets: {
+      paper: 'data:image/png;base64,UEFQRVI=',
+      logo: 'data:image/png;base64,TE9HTw==',
+    },
+    pages: [{ kind: 'original', v: ['经营结论', '比较维度', '6泊位起步'], layout }],
+  }
+  const render = (source) => {
+    const calls = { shapes: [], images: [], texts: [], tables: [] }
+    const sheet = {
+      addShape: (shape, options) => calls.shapes.push({ shape, options }),
+      addImage: (options) => calls.images.push(options),
+      addText: (text, options) => calls.texts.push({ text, options }),
+      addTable: (cells, options) => calls.tables.push({ cells, options }),
+    }
+    drawOriginalNative({ ShapeType: { rect: 'rect' } }, sheet, source, 0, 13.333333, 7.5)
+    return calls
+  }
+  const themed = render(deck)
+  assert.equal(themed.shapes.length, 1)
+  assert.equal(themed.shapes[0].options.fill.color, '137560')
+  assert.equal(themed.images.length, 1)
+  assert.equal(themed.images[0].data, deck.assets.logo)
+  assert.equal(themed.texts.length, 1)
+  assert.equal(themed.texts[0].text, '经营结论')
+  assert.equal(themed.texts[0].options.color, '133F39')
+  assert.equal(themed.tables.length, 1)
+  const table = themed.tables[0]
+  assert.equal(table.cells[0][0].options.fill.color, '137560')
+  assert.equal(table.cells[0][0].options.color, 'FFFFFF')
+  assert.equal(table.cells[1][0].options.fill.color, 'F8FFFC')
+  assert.equal(table.cells[1][0].options.color, '133F39')
+  assert.equal(table.options.border.color, nativePalettes[2].line.replace('#', '').toUpperCase())
+  assert.deepEqual(layout.parts[1].fill, { color: '#c00000', opacity: 1 })
+
+  const report = render({ ...deck, theme: 6, nativeTheme: 6 })
+  assert.equal(report.shapes[0].options.fill.color, 'C00000')
+  assert.equal(report.tables[0].cells[0][0].options.fill.color, 'C00000')
+  assert.equal(report.tables[0].cells[1][0].options.fill.color, 'F3F5F7')
+  assert.equal(report.texts[0].options.color, '1D1D1A')
 })

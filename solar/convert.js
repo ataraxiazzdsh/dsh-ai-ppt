@@ -232,7 +232,10 @@ const officeOnline = (() => {
       })
     return {
       id,
-      theme: 3,
+      theme:
+        Number.isInteger(options.theme) && themes[options.theme]
+          ? options.theme
+          : reportTheme,
       pages,
       assets: { ...(deck.assets || {}) },
       exportName: String(deck.fileName || '导入的演示稿')

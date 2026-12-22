@@ -178,6 +178,7 @@ function cards(items, mode) {
         } else
           edit({
             theme: d.theme,
+            nativeTheme: d.nativeTheme,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
@@ -198,6 +199,7 @@ function cards(items, mode) {
           $('dialog').close()
           edit({
             theme: d.theme,
+            nativeTheme: d.nativeTheme,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),

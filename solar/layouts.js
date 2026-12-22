@@ -97,6 +97,130 @@ const extraArt = [
         `<circle cx="880" cy="200" r="${310 - i * 26}" fill="${['#ffb3b4', '#f86d89', '#ce1851', '#981348'][i % 4]}"/>`,
     ),
 ]
+// Native pages keep their original geometry. These palettes recolor their
+// text, accents, surfaces and background while leaving pictures untouched.
+// Theme 6 mirrors the source palette used by 数字能源汇报, so applying it is
+// lossless for the report pages created by the editor.
+const nativePalettes = [
+  {
+    base: bases[0],
+    text: colors[0],
+    accent: accents[0],
+    panel: panels[0],
+    line: '#343a6b',
+    muted: '#b8b9df',
+    onAccent: '#101231',
+  },
+  {
+    base: bases[1],
+    text: colors[1],
+    accent: accents[1],
+    panel: panels[1],
+    line: '#ead1c2',
+    muted: '#7d5b4b',
+    onAccent: '#ffffff',
+  },
+  {
+    base: bases[2],
+    text: colors[2],
+    accent: accents[2],
+    panel: panels[2],
+    line: '#c1dfd5',
+    muted: '#3b7168',
+    onAccent: '#ffffff',
+  },
+  {
+    base: bases[3],
+    text: colors[3],
+    accent: accents[3],
+    panel: panels[3],
+    line: '#c9d8f6',
+    muted: '#48659d',
+    onAccent: '#ffffff',
+  },
+  {
+    base: bases[4],
+    text: colors[4],
+    accent: accents[4],
+    panel: panels[4],
+    line: '#4a504a',
+    muted: '#c2b79f',
+    onAccent: bases[4],
+  },
+  {
+    base: bases[5],
+    text: colors[5],
+    accent: accents[5],
+    panel: panels[5],
+    line: '#edc7bb',
+    muted: '#8d5263',
+    onAccent: '#ffffff',
+  },
+  {
+    base: bases[6],
+    text: colors[6],
+    accent: accents[6],
+    panel: panels[6],
+    line: '#d9dde2',
+    muted: '#60636a',
+    onAccent: '#ffffff',
+  },
+]
+const nativeSourceColors = {
+  '#ffffff': 'white',
+  '#f3f5f7': 'panel',
+  '#d9dde2': 'line',
+  '#c00000': 'accent',
+  '#1d1d1a': 'text',
+  '#333333': 'text',
+  '#60636a': 'muted',
+}
+function nativePaletteFor(d) {
+  const theme = Number.isInteger(d.nativeTheme)
+    ? d.nativeTheme
+    : d.manualTheme
+      ? d.theme
+      : null
+  return nativePalettes[theme] || null
+}
+function nativePaint(color, palette, role = 'text') {
+  if (!palette || !color) return color
+  const normalized = String(color).toLowerCase()
+  const source = nativeSourceColors[normalized]
+  const mapped = {
+    accent: 'accent',
+    panel: 'panel',
+    line: 'line',
+    muted: 'muted',
+    text: 'text',
+    white: role === 'fill' ? 'panel' : 'onAccent',
+  }
+  if (source) return palette[mapped[source]]
+  const hex = /^#([\da-f]{6})$/i.exec(normalized)?.[1]
+  if (!hex) return color
+  const [r, g, b] = hex.match(/../g).map((v) => parseInt(v, 16))
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    chroma = (max - min) / 255,
+    lightness = (max + min) / 510
+  if (role === 'line') return palette.line
+  if (role === 'fill') {
+    if (chroma < 0.12)
+      return lightness > 0.92
+        ? palette.panel
+        : lightness > 0.77
+          ? palette.line
+          : palette.panel
+    return palette.accent
+  }
+  if (chroma < 0.12) {
+    if (lightness > 0.9) return palette.onAccent
+    if (lightness < 0.38) return palette.text
+    return palette.muted
+  }
+  if (lightness < 0.22) return palette.text
+  return palette.accent
+}
 const layouts = {
   cover: ['封面', '标题', '副标题', '署名 / 日期'],
   list: ['要点列表', '标题', '要点一', '要点二', '要点三'],
@@ -560,6 +684,7 @@ function originalScene(d, i) {
   const page = d.pages[i],
     model = page.layout || { parts: [] },
     assets = d.assets || {},
+    palette = nativePaletteFor(d),
     parts = []
   for (const item of model.parts || []) {
     const box = { x: item.x, y: item.y, w: item.w, h: item.h }
@@ -567,7 +692,7 @@ function originalScene(d, i) {
       parts.push({
         type: 'rect',
         ...box,
-        color: item.fill?.color || '#ffffff',
+        color: nativePaint(item.fill?.color || '#ffffff', palette, 'fill'),
         opacity: item.fill?.opacity,
       })
     else if (item.type === 'image')
@@ -584,7 +709,7 @@ function originalScene(d, i) {
         parts.push({
           type: 'rect',
           ...box,
-          color: item.fill.color,
+          color: nativePaint(item.fill.color, palette, 'fill'),
           opacity: item.fill.opacity,
         })
       const pad = item.padding || {}
@@ -603,7 +728,7 @@ function originalScene(d, i) {
           pt: text.pt,
           bold: !!text.bold,
           italic: !!text.italic,
-          color: text.color || '#1d1d1a',
+          color: nativePaint(text.color || '#1d1d1a', palette, 'text'),
           align: text.align || 'left',
           font: text.font,
           bullet: text.bullet,
@@ -616,11 +741,21 @@ function originalScene(d, i) {
 function originalSlide(d, i, interactive) {
   const page = d.pages[i],
     model = page.layout || { parts: [] },
-    assets = d.assets || {}
+    assets = d.assets || {},
+    palette = nativePaletteFor(d),
+    paint = (fill, role = 'fill') =>
+      fill
+        ? {
+            ...fill,
+            color: nativePaint(fill.color, palette, role),
+          }
+        : fill
   const background = model.background || { color: '#ffffff' }
-  const backdrop = background.asset && assets[background.asset]
-    ? `<img class="nativeImage" alt="" style="left:0;top:0;width:100%;height:100%" src="${esc(assets[background.asset])}">`
-    : `<div class="nativeRect" style="left:0;top:0;width:100%;height:100%;background:${nativeColor({ color: background.color || '#ffffff' })}"></div>`
+  const backdrop = palette
+    ? `<div class="nativeRect" style="left:0;top:0;width:100%;height:100%;background:${palette.base}"></div>`
+    : background.asset && assets[background.asset]
+      ? `<img class="nativeImage" alt="" style="left:0;top:0;width:100%;height:100%" src="${esc(assets[background.asset])}">`
+      : `<div class="nativeRect" style="left:0;top:0;width:100%;height:100%;background:${nativeColor({ color: background.color || '#ffffff' })}"></div>`
   const field = (text) => {
     const key = text.key
     const value =
@@ -637,7 +772,7 @@ function originalSlide(d, i, interactive) {
     const style =
       `font-size:${Number(text.size || 18) / 10}cqw;` +
       `line-height:${Number(text.lineHeight || 1.17)};` +
-      `color:${text.color || '#1d1d1a'};` +
+      `color:${nativePaint(text.color || '#1d1d1a', palette, 'text')};` +
       `text-align:${['left', 'center', 'right', 'justify'].includes(text.align) ? text.align : 'left'};` +
       `font-weight:${text.bold ? 700 : 400};` +
       (text.italic ? 'font-style:italic;' : '') +
@@ -649,7 +784,7 @@ function originalSlide(d, i, interactive) {
     .map((part) => {
       const position = nativePosition(part)
       if (part.type === 'rect')
-        return `<div class="nativeRect" style="${position}background:${nativeColor(part.fill)};${part.radius ? `border-radius:${part.radius};` : ''}"></div>`
+        return `<div class="nativeRect" style="${position}background:${nativeColor(paint(part.fill))};${part.radius ? `border-radius:${part.radius};` : ''}"></div>`
       if (part.type === 'image') {
         const src = assets[part.asset]
         return src
@@ -664,7 +799,7 @@ function originalSlide(d, i, interactive) {
             : part.anchor === 'b'
               ? 'flex-end'
               : 'flex-start'
-        return `<div class="nativeTextBox" style="${position}justify-content:${anchor};padding:${(pad.top || 0) / 10}cqw ${(pad.right || 0) / 10}cqw ${(pad.bottom || 0) / 10}cqw ${(pad.left || 0) / 10}cqw;${part.fill ? `background:${nativeColor(part.fill)};` : ''}">${(part.items || []).map(field).join('')}</div>`
+        return `<div class="nativeTextBox" style="${position}justify-content:${anchor};padding:${(pad.top || 0) / 10}cqw ${(pad.right || 0) / 10}cqw ${(pad.bottom || 0) / 10}cqw ${(pad.left || 0) / 10}cqw;${part.fill ? `background:${nativeColor(paint(part.fill))};` : ''}">${(part.items || []).map(field).join('')}</div>`
       }
       if (part.type === 'table') {
         const cols = (part.colWidths || [])
@@ -683,9 +818,9 @@ function originalSlide(d, i, interactive) {
                         ? 'bottom'
                         : 'top'
                   const border = cell.border
-                    ? `${cell.borderWidth || 0.1}cqw solid ${cell.border}`
+                    ? `${cell.borderWidth || 0.1}cqw solid ${nativePaint(cell.border, palette, 'line')}`
                     : 'none'
-                  return `<td style="background:${nativeColor(cell.fill)};vertical-align:${align};text-align:${cell.align || 'left'};border:${border};padding:${(cell.padding || 0) / 10}cqw;">${(cell.items || []).map(field).join('')}</td>`
+                  return `<td style="background:${nativeColor(paint(cell.fill))};vertical-align:${align};text-align:${cell.align || 'left'};border:${border};padding:${(cell.padding || 0) / 10}cqw;">${(cell.items || []).map(field).join('')}</td>`
                 })
                 .join('')}</tr>`,
           )

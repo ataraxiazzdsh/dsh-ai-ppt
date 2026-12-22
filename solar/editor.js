@@ -189,13 +189,14 @@ function edit(d) {
     }
     if (tab === 'style') {
       $('.settings').innerHTML =
-        `<p>切换配色、背景和页面布局，保留文案和数据。</p><div class="looks">${themes.map((name, j) => `<button class="${j === d.theme ? 'chosen' : ''}" data-look="${j}">${slide({ theme: j, pages: [d.pages[0]] }, 0)}${name}</button>`).join('')}</div>`
+        `<p>切换配色、背景和页面布局，保留文案和数据。转换稿保留原位置、图片和表格。</p><div class="looks">${themes.map((name, j) => `<button class="${j === d.theme ? 'chosen' : ''}" data-look="${j}">${slide({ theme: j, nativeTheme: j, pages: [d.pages[0]], assets: d.assets }, 0)}${name}</button>`).join('')}</div>`
       document.querySelectorAll('[data-look]').forEach(
         (b) =>
           (b.onclick = () =>
             change(() => {
               if (window.solarDSH) d.manualTheme = true
               d.theme = +b.dataset.look
+              d.nativeTheme = d.theme
             })),
       )
       return
@@ -352,6 +353,7 @@ function edit(d) {
           {
             name: $('#saveForm input').value,
             theme: d.theme,
+            nativeTheme: d.nativeTheme,
             pages: structuredClone(d.pages),
             assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),

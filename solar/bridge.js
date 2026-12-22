@@ -333,6 +333,8 @@ window.solarDSH = (() => {
       deck?.id !== id ||
       !Number.isInteger(deck.theme) ||
       !themes[deck.theme] ||
+      (deck.nativeTheme != null &&
+        (!Number.isInteger(deck.nativeTheme) || !themes[deck.nativeTheme])) ||
       !Array.isArray(deck.pages) ||
       !deck.pages.length ||
       deck.pages.some(
