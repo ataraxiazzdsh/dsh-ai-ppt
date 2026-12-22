@@ -485,6 +485,19 @@ body {
 }
 .entry .card {
   width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.entry .card .slide {
+  flex: none;
+}
+.card small {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .more {
   position: absolute;
@@ -2444,53 +2457,10 @@ dialog.financeDialog {
   }
 }
 
-.financeOffers,
 .financeTabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-}
-.financeOffers {
-  margin-bottom: 22px;
-}
-.financeOffer {
-  position: relative;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #e0e5ec;
-  border-radius: 14px;
-  white-space: normal;
-  padding: 17px 18px;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.financeOffer:hover {
-  background: #fffbf8;
-  border-color: #f29b79;
-}
-.financeOffer span {
-  color: #ad401f;
-  font-size: 12px;
-  font-weight: 600;
-}
-.financeOffer strong {
-  display: block;
-  margin: 8px 0 5px;
-  color: #192d46;
-  font-size: 18px;
-}
-.financeOffer small {
-  font-size: 13px;
-  color: #667180;
-  line-height: 1.5;
-}
-.financeOffer b {
-  position: absolute;
-  right: 18px;
-  top: 16px;
-  color: #758190;
-  font-size: 17px;
 }
 .financeTabs {
   gap: 4px;
@@ -2538,16 +2508,6 @@ dialog.financeDialog {
   margin-top: 9px;
 }
 @media (max-width: 870px) {
-  .financeOffers {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .financeOffer {
-    padding: 13px 16px;
-  }
-  .financeOffer strong {
-    margin: 5px 0;
-  }
   .financeTabs button {
     font-size: 11px;
   }
@@ -2570,57 +2530,6 @@ dialog.financeDialog {
 }
 
 /* Site assessment fixed template */
-.siteOffer {
-  display: block;
-  position: relative;
-  width: 100%;
-  margin-bottom: 14px;
-  padding: 20px 24px;
-  overflow: hidden;
-  text-align: left;
-  white-space: normal;
-  color: #fff;
-  border: 0;
-  border-radius: 15px;
-  background:
-    radial-gradient(circle at 92% 18%, #3e7a9a66 0 11%, transparent 12%),
-    radial-gradient(circle at 92% 18%, transparent 0 19%, #ffffff18 20% 21%, transparent 22%),
-    linear-gradient(110deg, #102c4b, #164c69 62%, #176b7a);
-  box-shadow: 0 7px 18px #16364d20;
-}
-.siteOffer:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 9px 21px #16364d33;
-}
-.siteOffer > * {
-  display: block;
-  position: relative;
-  z-index: 1;
-}
-.siteOfferTag {
-  color: #8de4dc;
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.4px;
-}
-.siteOffer strong {
-  margin: 6px 0 5px;
-  font-size: 22px;
-  letter-spacing: 0.2px;
-}
-.siteOffer small {
-  color: #d6e8f2;
-  font-size: 13px;
-  line-height: 1.65;
-  max-width: calc(100% - 42px);
-}
-.siteOffer b {
-  position: absolute;
-  right: 23px;
-  top: 22px;
-  color: #b2eae6;
-  font-size: 22px;
-}
 dialog.siteDialog {
   width: min(1180px, 96vw);
   max-height: 95dvh;
@@ -2887,15 +2796,6 @@ dialog.siteDialog {
   }
 }
 @media (max-width: 470px) {
-  .siteOffer {
-    padding: 17px 18px;
-  }
-  .siteOffer strong {
-    font-size: 19px;
-  }
-  .siteOffer small {
-    font-size: 12px;
-  }
   .siteFields {
     gap: 9px 8px;
   }

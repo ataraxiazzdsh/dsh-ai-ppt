@@ -422,11 +422,24 @@ function styleTemplates() {
   }))
 }
 function fixedTemplates() {
+  const sitePages = siteTemplate.snapshot({
+    template: 'site',
+    data: siteTemplate.demoData(),
+  }).pages
   return [
     {
       ...reportExample(),
       name: '数字能源汇报',
       info: '9 页固定模板 · 封面 / 章节 / 图文 / 指标 / 图表 / 对比 / 卡片 / 步骤 / 结束',
+    },
+    {
+      template: 'site',
+      name: '重卡充电场站 · 选址评估',
+      info: '区位 / 车流 / 竞争 / 建设 / 投资门槛 / 风险行动',
+      theme: reportTheme,
+      layoutFamily: REPORT_LAYOUT,
+      layoutVersion: SOLAR_LAYOUT_VERSION,
+      pages: sitePages,
     },
     ...presets,
   ]

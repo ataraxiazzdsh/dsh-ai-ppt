@@ -158,12 +158,37 @@ const styleSelect = (t) =>
     )
     .join('') +
   '</select>'
+function fixedGallery() {
+  const [report, ...others] = fixedTemplates()
+  return [report, finance.templateEntry(), ...others]
+}
+function openFixedTemplate(d) {
+  if (d.template === 'energy-report') reportPreview()
+  else if (d.template === 'finance') finance.open()
+  else if (d.template === 'site') siteTemplate.open()
+  else
+    edit({
+      theme: d.theme,
+      nativeTheme: d.nativeTheme,
+      layoutFamily: d.layoutFamily,
+      layoutVersion: d.layoutVersion,
+      pages: structuredClone(d.pages),
+      assets: structuredClone(d.assets),
+      modelInputs: structuredClone(d.modelInputs),
+      extraInputs: structuredClone(d.extraInputs),
+      source: d.name,
+    })
+}
 function cards(items, mode) {
   $('.grid').innerHTML =
     items
       .map((d, i) => {
         const preview = normalizeLayout({ ...d })
-        return `<div class="entry"><button class="card">${slide(preview, 0)}<b>${esc(d.name || deckLabel(d) || '未命名作品')}</b><small>${esc(d.info || themes[d.theme])}${mode === 'style' ? '' : '　·　' + d.pages.length + ' 页'}</small></button>${mode === 'library' || mode === 'saved' ? '<button class="more" aria-label="更多操作">···</button>' : ''}</div>`
+        const meta =
+          d.meta ||
+          (d.info || themes[d.theme]) +
+            (mode === 'style' ? '' : '　·　' + d.pages.length + ' 页')
+        return `<div class="entry"><button class="card">${slide(preview, 0)}<b>${esc(d.name || deckLabel(d) || '未命名作品')}</b><small>${esc(meta)}</small></button>${mode === 'library' || mode === 'saved' ? '<button class="more" aria-label="更多操作">···</button>' : ''}</div>`
       })
       .join('') ||
     '<p>还没有保存的模板，在编辑器中选择「存为模板」即可复用。</p>'
@@ -176,8 +201,7 @@ function cards(items, mode) {
           selectedTheme = d.theme
           home()
           $('#topic').focus()
-        } else if (mode === 'fixed' && d.template === 'energy-report')
-          reportPreview()
+        } else if (mode === 'fixed') openFixedTemplate(d)
         else
           edit({
             theme: d.theme,
@@ -249,36 +273,9 @@ function gallery(mode) {
       ? styleTemplates()
       : mode === 'saved'
         ? saved
-        : fixedTemplates(),
+        : fixedGallery(),
     mode,
   )
-  if (mode === 'fixed') {
-    const offers = Object.entries(finance.tiers)
-      .map(
-        ([id, t]) =>
-          `<button class="financeOffer" data-finance-template="${id}"><span>${t.for} · ${t.count} 页</span><strong>财务测算 · ${t.name}</strong><small>${t.desc}</small><b aria-hidden="true">↗</b></button>`,
-      )
-      .join('')
-    $('.grid').insertAdjacentHTML(
-      'beforebegin',
-      `<button class="siteOffer" data-site-template>
-        <span class="siteOfferTag">站点初筛 · 15 页固定模板</span>
-        <strong>重卡充电场站 · 选址评估</strong>
-        <small>从四份选址报告提炼：评分结论、区位货源、需求情景、竞争价格、建设方案、投资门槛与风险行动。填入数据即可生成可编辑 PPT。</small>
-        <b aria-hidden="true">↗</b>
-      </button><div class="financeOffers">${offers}</div>`,
-    )
-    document
-      .querySelectorAll('[data-site-template]')
-      .forEach((btn) => (btn.onclick = () => siteTemplate.open()))
-    document
-      .querySelectorAll('[data-finance-template]')
-      .forEach(
-        (btn) =>
-          (btn.onclick = () =>
-            finance.open({ tier: btn.dataset.financeTemplate })),
-      )
-  }
   if (mode === 'saved') showLocalFiles()
 }
 function home() {

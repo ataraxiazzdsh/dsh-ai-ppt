@@ -34,6 +34,24 @@ function load() {
   return context.api
 }
 
+function loadFinanceEntry() {
+  const context = vm.createContext({
+    structuredClone,
+    URL,
+    Blob,
+    console,
+    truckPics: { huaweiLogo: { ratio: 309 / 68 } },
+  })
+  for (const file of ['layouts.js', 'finance-model.js', 'finance.js'])
+    vm.runInContext(
+      readFileSync(new URL(file, solar), 'utf8'),
+      context,
+      { filename: file },
+    )
+  vm.runInContext('globalThis.api = finance.templateEntry()', context)
+  return context.api
+}
+
 const geometry = (parts) =>
   parts
     .filter((part) => part.type !== 'photo')
@@ -70,6 +88,21 @@ test('模板中心只把纯视觉主题放入风格模板', () => {
     ['cover', 'section', 'list', 'metrics', 'chart', 'compare', 'cards', 'steps', 'closing'],
   )
   assert.ok(report.pages.every((page) => page.scene === 'report'))
+  const site = fixed.find((item) => item.template === 'site')
+  assert.equal(site.name, '重卡充电场站 · 选址评估')
+  assert.equal(site.pages.length, 15)
+  assert.ok(site.pages.every((page) => page.scene === 'report'))
+})
+
+test('财务测算三个版本合并为一个固定模板入口', () => {
+  const entry = loadFinanceEntry()
+  assert.equal(entry.template, 'finance')
+  assert.equal(entry.name, '财务测算')
+  assert.match(entry.meta, /粗略版 \/ 适中版 \/ 详细版/)
+  assert.match(entry.meta, /3 \/ 5 \/ 11 页/)
+  assert.equal(entry.pages.length, 1)
+  assert.equal(entry.layoutFamily, 'report')
+  assert.equal(entry.layoutVersion, 2)
 })
 
 test('固定模板切换视觉主题只换配色，不改变页面几何', () => {

@@ -1141,5 +1141,35 @@ const finance = (() => {
       }
     renderForm()
   }
-  return { open, calculate, importModel, snapshot, sample, tiers, quickFields }
+  function templateEntry() {
+    const cover = snapshot({
+      tier: 'detail',
+      source: 'v1.0 示例参数',
+      demo: true,
+      data: { ...sample },
+    }).pages[0]
+    const counts = Object.values(tiers)
+      .map((item) => item.count)
+      .join(' / ')
+    return {
+      template: 'finance',
+      name: '财务测算',
+      info: '粗略版 / 适中版 / 详细版',
+      meta: '粗略版 / 适中版 / 详细版 · ' + counts + ' 页',
+      theme: reportTheme,
+      layoutFamily: REPORT_LAYOUT,
+      layoutVersion: SOLAR_LAYOUT_VERSION,
+      pages: [cover],
+    }
+  }
+  return {
+    open,
+    calculate,
+    importModel,
+    snapshot,
+    sample,
+    tiers,
+    quickFields,
+    templateEntry,
+  }
 })()
