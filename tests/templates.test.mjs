@@ -12,7 +12,17 @@ function load() {
     Blob,
     console,
     truckPics: { huaweiLogo: { ratio: 309 / 68 } },
+    esc: (value) =>
+      String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('"', '&quot;'),
   })
+  vm.runInContext(
+    readFileSync(new URL('user-fixed-templates.js', solar), 'utf8'),
+    context,
+    { filename: 'user-fixed-templates.js' },
+  )
   vm.runInContext(
     readFileSync(new URL('layouts.js', solar), 'utf8'),
     context,
@@ -27,6 +37,7 @@ function load() {
       normalizeLayout,
       isReportPage,
       scene,
+      slide,
       page,
     }`,
     context,
@@ -92,6 +103,50 @@ test('模板中心只把纯视觉主题放入风格模板', () => {
   assert.equal(site.name, '重卡充电场站 · 选址评估')
   assert.equal(site.pages.length, 15)
   assert.ok(site.pages.every((page) => page.scene === 'report'))
+})
+
+test('用户保存的单站投资评估已内置为十二页固定模板', () => {
+  const { fixedTemplates, slide } = load()
+  const fixed = fixedTemplates()
+  const investment = fixed.find(
+    (item) => item.name === '重卡充电站 单站投资评估',
+  )
+  assert.ok(investment)
+  assert.equal(investment.template, undefined)
+  assert.equal(investment.layoutFamily, 'standard')
+  assert.equal(investment.layoutVersion, 2)
+  assert.equal(investment.theme, 6)
+  assert.equal(investment.pages.length, 12)
+  assert.ok(investment.pages.every((page) => page.kind === 'original'))
+  assert.equal(investment.assets && Object.keys(investment.assets).length, 0)
+  assert.match(investment.info, /原版式可编辑/)
+  assert.deepEqual(
+    Array.from(investment.pages, (page) => page.v[0]),
+    [
+      '重卡充电站  单站投资评估',
+      '一页纸结论：静态回收 ___ 年，建议有条件投资',
+      '站点概况：___ kW / ___ 把枪，___ 年 ___ 月投运',
+      '货源：周边 ___ 台电动重卡，已锁定 ___ 台',
+      '投资：总额 ___ 万元，单位投资 ___ 元/kW',
+      '成本：加权电价 ___ 元/kWh，年固定成本 ___ 万元',
+      '收益：中性情景回收 ___ 年、IRR ___%',
+      '敏感性：日充电量每少 ___ kWh，回收期延长 ___ 年',
+      '风险：最坏情况是车流只有预测的 ___%',
+      '交易：股 ___ 债 ___，杠杆后 IRR ___%',
+      '前置条件：租期、报装、保底电量，三条全过才可投',
+      '决议：建议投 ___ 万元，按里程碑付款',
+    ],
+  )
+  for (let i = 0; i < investment.pages.length; i++) {
+    const html = slide(investment, i)
+    assert.ok(html.includes('nativeSlide'))
+    assert.ok(html.includes('nativeTextBox'))
+    assert.ok(html.length > 1000, `第 ${i + 1} 页预览为空`)
+  }
+  assert.equal(
+    investment.pages.reduce((sum, page) => sum + page.v.length, 0),
+    503,
+  )
 })
 
 test('财务测算三个版本合并为一个固定模板入口', () => {

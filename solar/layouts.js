@@ -442,6 +442,7 @@ function fixedTemplates() {
       pages: sitePages,
     },
     ...presets,
+    ...(typeof userFixedTemplates === 'undefined' ? [] : userFixedTemplates),
   ]
 }
 function normalizeLayout(d) {
