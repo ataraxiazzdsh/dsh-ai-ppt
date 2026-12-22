@@ -1,0 +1,2139 @@
+/* 常用工具入口与充电站业务快算 */
+main:has(.qsShell) {
+  padding-left: 3.6%;
+  padding-right: 3.6%;
+  background:
+    radial-gradient(circle at 68% 0, #d9eff8 0, transparent 34%),
+    linear-gradient(#edf4fb, #f8fafc 620px);
+}
+
+main:has(.qsShell):before {
+  display: none;
+}
+
+main:has(.qsShell) .wrap {
+  max-width: 1360px;
+}
+
+.qtToolTabs {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 4px;
+  margin-top: 24px;
+  padding: 5px;
+  border: 1px solid #d8e3ed;
+  border-radius: 16px;
+  background: #ffffffd9;
+  box-shadow: 0 8px 24px #16324d10;
+  backdrop-filter: blur(8px);
+}
+
+.qtToolTabs button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 188px;
+  padding: 9px 15px;
+  border-radius: 11px;
+  color: #516579;
+  text-align: left;
+}
+
+.qtToolTabs button:hover {
+  color: #183955;
+  background: #edf4fa;
+}
+
+.qtToolTabs button.on {
+  color: white;
+  background: linear-gradient(120deg, #0c2a47, #145b72);
+  box-shadow: 0 5px 14px #123b5a30;
+}
+
+.qtToolTabs button > svg {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+}
+
+.qtToolTabs button span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.qtToolTabs button b {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.qtToolTabs button small {
+  color: #73879a;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.qtToolTabs button.on small {
+  color: #b8d8e2;
+}
+
+.qsShell {
+  --qs-navy: #0b263f;
+  --qs-ink: #172b40;
+  --qs-muted: #687b8e;
+  --qs-line: #dce6ef;
+  --qs-soft: #f2f6fa;
+  --qs-teal: #0c958c;
+  --qs-teal-dark: #08786f;
+  --qs-blue: #2469d3;
+  --qs-amber: #d88c26;
+  --qs-red: #bd4b46;
+  --qs-green: #18775a;
+  color: var(--qs-ink);
+  padding: 18px 0 54px;
+  font-size: 13px;
+}
+
+.qsShell *,
+.qsShell *:before,
+.qsShell *:after {
+  box-sizing: border-box;
+}
+
+.qsShell [hidden] {
+  display: none !important;
+}
+
+.qsShell label {
+  padding-left: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.qsShell button {
+  border-radius: 10px;
+}
+
+.qsShell svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.qsShell button svg {
+  margin: 0;
+}
+
+.qsHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 190px;
+  padding: 29px 32px 44px;
+  border-radius: 23px;
+  color: white;
+  background:
+    radial-gradient(circle at 83% 12%, #39c8be38 0 9%, transparent 27%),
+    radial-gradient(circle at 90% 8%, transparent 0 19%, #ffffff12 20% 21%, transparent 22%),
+    linear-gradient(116deg, #091f36 0%, #103d59 59%, #0c6773 100%);
+  box-shadow: 0 18px 42px #102e4929;
+}
+
+.qsHero:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -85px;
+  bottom: -196px;
+  width: 330px;
+  height: 330px;
+  border: 1px solid #ffffff1c;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 34px #ffffff09,
+    0 0 0 76px #ffffff07;
+}
+
+.qsHeroCopy {
+  max-width: 800px;
+}
+
+.qsHeroCopy > small {
+  display: block;
+  margin-bottom: 8px;
+  color: #74e2d7;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.qsHero h1 {
+  margin: 0;
+  color: white;
+  font-size: clamp(27px, 3vw, 38px);
+  font-weight: 760;
+  letter-spacing: -0.7px;
+  line-height: 1.16;
+}
+
+.qsHero p {
+  max-width: 760px;
+  margin: 10px 0 0;
+  color: #c6dae8;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.qsHeroActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.qsBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 37px;
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qsBtn svg {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+.qsBtn.ghost {
+  color: #d7e8f3;
+  border: 1px solid #ffffff2b;
+  background: #ffffff0d;
+}
+
+.qsBtn.ghost:hover {
+  color: white;
+  background: #ffffff19;
+}
+
+.qsBtn.light {
+  color: #0e3d55;
+  background: #eaf8f7;
+  box-shadow: 0 7px 18px #051a2b33;
+}
+
+.qsBtn.light:hover {
+  background: white;
+  transform: translateY(-1px);
+}
+
+.qsPresetBar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -17px 18px 0;
+  padding: 10px 12px;
+  border: 1px solid #dce6ef;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 10px 28px #17375418;
+}
+
+.qsPresetTitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  padding: 0 5px 0 3px;
+}
+
+.qsPresetTitle > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #087c72;
+  background: #dff5f1;
+}
+
+.qsPresetTitle div,
+.qsPresetList button span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qsPresetTitle b {
+  color: #153753;
+  font-size: 12px;
+}
+
+.qsPresetTitle small {
+  margin-top: 1px;
+  color: #7a8c9d;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.qsPresetList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+}
+
+.qsPresetList button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid #e1e9f0;
+  background: #f6f9fb;
+  text-align: left;
+}
+
+.qsPresetList button:hover {
+  border-color: #b9d9d6;
+  background: #eef8f7;
+}
+
+.qsPresetList button b {
+  overflow: hidden;
+  color: #29445d;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsPresetList button small {
+  overflow: hidden;
+  margin-top: 1px;
+  color: #8090a0;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsPresetList button i {
+  display: none;
+  color: #087c72;
+}
+
+.qsPresetList button i svg {
+  width: 15px;
+  height: 15px;
+}
+
+.qsPresetList button.on {
+  border-color: #66bcb5;
+  background: #e8f7f5;
+  box-shadow: inset 3px 0 #0c958c;
+}
+
+.qsPresetList button.on i {
+  display: block;
+}
+
+.qsSaved {
+  flex: none;
+  padding: 0 4px;
+  color: #668093;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.qsSaved.bad {
+  color: var(--qs-red);
+}
+
+.qsLayout {
+  display: grid;
+  grid-template-columns: minmax(318px, 0.73fr) minmax(0, 1.42fr);
+  align-items: start;
+  gap: 17px;
+  margin-top: 16px;
+}
+
+.qsInputPanel,
+.qsResultPanel > #qsResultBody,
+.qsResultPanel > #qsAudience {
+  min-width: 0;
+}
+
+.qsInputPanel {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: auto;
+  padding: 21px 20px 18px;
+  border: 1px solid #dce6ef;
+  border-radius: 19px;
+  background: white;
+  box-shadow: 0 10px 28px #1936500e;
+}
+
+.qsPanelHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.qsPanelHead small {
+  color: #12837b;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.qsPanelHead h2 {
+  margin: 2px 0 0;
+  color: #142f49;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.qsPanelHead > span {
+  color: #8493a1;
+  font-size: 10px;
+}
+
+.qsError {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -3px 0 13px;
+  padding: 9px 11px;
+  border: 1px solid #f1c7c4;
+  border-radius: 10px;
+  color: #913b38;
+  background: #fff2f1;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.qsError span {
+  margin-top: 1px;
+}
+
+.qsError svg {
+  width: 15px;
+  height: 15px;
+}
+
+.qsError p {
+  margin: 0;
+}
+
+.qsGroup {
+  padding: 15px 0 17px;
+  border-top: 1px solid #e9eef3;
+}
+
+.qsGroupHead {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 13px;
+}
+
+.qsGroupHead > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qsGroupHead b {
+  color: #193651;
+  font-size: 13px;
+}
+
+.qsGroupHead small {
+  margin-top: 1px;
+  overflow: hidden;
+  color: #7a8b9c;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsGroupHead > strong {
+  flex: none;
+  color: #133c58;
+  font-size: 16px;
+  letter-spacing: -0.2px;
+}
+
+.qsGroupHead > strong small {
+  margin-left: 2px;
+  color: #77899a;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.qsGroupIcon {
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  border-radius: 9px;
+}
+
+.qsGroupIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.qsGroupIcon.teal {
+  color: #087d75;
+  background: #e1f5f2;
+}
+
+.qsGroupIcon.amber {
+  color: #a7650d;
+  background: #fff0d9;
+}
+
+.qsFieldGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.qsFieldGrid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.qsField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.qsField.wide {
+  grid-column: 1 / -1;
+}
+
+.qsFieldLabel {
+  color: #425970;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.qsControl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid #d5e0e9;
+  border-radius: 9px;
+  background: #f8fafc;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background 0.15s;
+}
+
+.qsControl:focus-within {
+  border-color: #3eaaa2;
+  background: white;
+  box-shadow: 0 0 0 3px #0c958c16;
+}
+
+.qsControl input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #132f49;
+  background: transparent;
+  font: 700 13px/1 'Microsoft YaHei', sans-serif;
+}
+
+.qsControl input[type='date'] {
+  font-size: 11px;
+}
+
+.qsControl i {
+  flex: none;
+  color: #7a8c9d;
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.qsField > small {
+  overflow: hidden;
+  color: #8997a5;
+  font-size: 8.5px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsBigGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.qsBigField {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid #dae4ed;
+  border-radius: 11px;
+  background: #f7f9fb;
+}
+
+.qsBigField:focus-within {
+  border-color: #3da9a1;
+  background: white;
+  box-shadow: 0 0 0 3px #0c958c14;
+}
+
+.qsBigField.accent {
+  grid-column: 1 / -1;
+  border-color: #f0d6a7;
+  background: linear-gradient(100deg, #fffaf1, #fff3dd);
+}
+
+.qsBigField > span:first-child {
+  color: #607487;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.qsBigField > span:last-child {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.qsBigField input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: #12324e;
+  background: transparent;
+  font: 800 21px/1.15 Arial, 'Microsoft YaHei', sans-serif;
+  letter-spacing: -0.4px;
+}
+
+.qsBigField.accent input {
+  color: #9a5d0b;
+}
+
+.qsBigField i {
+  flex: none;
+  color: #7d8e9f;
+  font-size: 9px;
+  font-style: normal;
+}
+
+.qsAssumption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 1px 0;
+  color: #687b8e;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.qsAssumption svg {
+  width: 13px;
+  height: 13px;
+  color: #16847c;
+}
+
+.qsAssumption b {
+  color: #314b64;
+}
+
+.qsAssumption i {
+  width: 1px;
+  height: 10px;
+  margin: 0 4px;
+  background: #ccd8e2;
+}
+
+.qsMore {
+  margin-top: 3px;
+  border-top: 1px solid #e9eef3;
+}
+
+.qsMore summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 1px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.qsMore summary::-webkit-details-marker {
+  display: none;
+}
+
+.qsMore summary > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: #516f8b;
+  background: #edf2f7;
+}
+
+.qsMore summary > span svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qsMore summary div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qsMore summary b {
+  color: #2a435c;
+  font-size: 11px;
+}
+
+.qsMore summary small {
+  overflow: hidden;
+  margin-top: 1px;
+  color: #8493a1;
+  font-size: 8.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsMore summary > i {
+  color: #57728a;
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.qsMore[open] summary > i {
+  font-size: 0;
+}
+
+.qsMore[open] summary > i:after {
+  content: '收起';
+  font-size: 9px;
+}
+
+.qsMore[open] {
+  padding-bottom: 13px;
+}
+
+.qsInputNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 11px 0 0;
+  padding: 10px 11px;
+  border-radius: 10px;
+  color: #62778b;
+  background: #f1f6fa;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.qsInputNote svg {
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  color: #49839a;
+}
+
+.qsResultPanel {
+  min-width: 0;
+}
+
+.qsResultPanel > #qsAudience {
+  margin-bottom: 11px;
+  padding: 13px 15px;
+  border: 1px solid #dce6ef;
+  border-radius: 16px;
+  background: #ffffffdb;
+  box-shadow: 0 8px 24px #1836510d;
+}
+
+.qsAudienceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.qsAudienceHead > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+}
+
+.qsAudienceHead small {
+  color: #2d5d75;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.qsAudienceHead b {
+  overflow: hidden;
+  color: #7a8d9e;
+  font-size: 9.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsAudienceHead > span {
+  flex: none;
+  color: #16847c;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.qsRoles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.qsRoles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: #38536b;
+  background: #f2f6f9;
+  text-align: left;
+}
+
+.qsRoles button:hover {
+  border-color: #bfd5df;
+  background: #edf5f8;
+}
+
+.qsRoles button > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.qsRoles button b {
+  color: #203e58;
+  font-size: 11px;
+}
+
+.qsRoles button small {
+  overflow: hidden;
+  margin-top: 1px;
+  color: #7c8e9f;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsRoleIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  color: #287a91;
+  background: #deeff4;
+}
+
+.qsRoleIcon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.qsRoles button > i {
+  display: none;
+  color: white;
+}
+
+.qsRoles button > i svg {
+  width: 14px;
+  height: 14px;
+}
+
+.qsRoles button.on {
+  border-color: #134b68;
+  color: white;
+  background: linear-gradient(120deg, #10304d, #125e73);
+  box-shadow: 0 7px 16px #123b5a24;
+}
+
+.qsRoles button.on b {
+  color: white;
+}
+
+.qsRoles button.on small {
+  color: #c4dce6;
+}
+
+.qsRoles button.on .qsRoleIcon {
+  color: #0b4055;
+  background: #b8eee8;
+}
+
+.qsRoles button.on > i {
+  display: block;
+}
+
+.qsResultPanel > #qsResultBody {
+  overflow: hidden;
+  padding: 18px 19px 20px;
+  border: 1px solid #dce6ef;
+  border-radius: 19px;
+  background: white;
+  box-shadow: 0 12px 30px #17375412;
+}
+
+.qsResultTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.qsResultTop > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.qsResultTop small {
+  color: #16918a;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.qsResultTop b {
+  color: #50677e;
+  font-size: 10px;
+}
+
+.qsCopy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  color: #164c68;
+  background: #e8f3f7;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.qsCopy:hover {
+  color: white;
+  background: #176781;
+}
+
+.qsCopy svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+
+.qsHeadline {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 164px;
+  padding: 20px 21px;
+  border-radius: 17px;
+  color: white;
+  background:
+    radial-gradient(circle at 88% 16%, #ffffff24 0 8%, transparent 9%),
+    linear-gradient(118deg, #0a5b5c, #0d374f);
+  box-shadow: 0 12px 26px #0b304431;
+}
+
+.qsHeadline:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -56px;
+  bottom: -116px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid #ffffff1c;
+  border-radius: 50%;
+  box-shadow: 0 0 0 27px #ffffff08;
+}
+
+.qsHeadline.warn {
+  background:
+    radial-gradient(circle at 88% 16%, #ffffff24 0 8%, transparent 9%),
+    linear-gradient(118deg, #8b5a17, #423b31);
+  box-shadow: 0 12px 26px #4b35152e;
+}
+
+.qsHeadline.bad {
+  background:
+    radial-gradient(circle at 88% 16%, #ffffff24 0 8%, transparent 9%),
+    linear-gradient(118deg, #843d3a, #3c3039);
+  box-shadow: 0 12px 26px #4823262e;
+}
+
+.qsHeadline.fleet {
+  background:
+    radial-gradient(circle at 88% 16%, #ffffff24 0 8%, transparent 9%),
+    linear-gradient(118deg, #1857b0, #12345e);
+  box-shadow: 0 12px 26px #12345e33;
+}
+
+.qsHeadline.owner {
+  background:
+    radial-gradient(circle at 88% 16%, #ffffff24 0 8%, transparent 9%),
+    linear-gradient(118deg, #a06117, #423529);
+  box-shadow: 0 12px 26px #4e321a30;
+}
+
+.qsHeadlineMain {
+  min-width: 0;
+}
+
+.qsHeadlineMain > small {
+  color: #bce7e3;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.qsHeadline.warn .qsHeadlineMain > small,
+.qsHeadline.owner .qsHeadlineMain > small {
+  color: #ffe1b2;
+}
+
+.qsHeadline.bad .qsHeadlineMain > small {
+  color: #ffd0cd;
+}
+
+.qsHeadline.fleet .qsHeadlineMain > small {
+  color: #c4dfff;
+}
+
+.qsHeadlineMain h2 {
+  margin: 5px 0 3px;
+  color: white;
+  font: 750 clamp(39px, 4.3vw, 55px)/1.05 'Microsoft YaHei', sans-serif;
+  letter-spacing: -1.8px;
+}
+
+.qsHeadlineMain h2 em {
+  margin-left: 6px;
+  color: #b6dfe0;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.qsHeadline.fleet .qsHeadlineMain h2 {
+  font-family: Arial, 'Microsoft YaHei', sans-serif;
+}
+
+.qsHeadline.fleet .qsHeadlineMain h2 em,
+.qsHeadline.owner .qsHeadlineMain h2 em {
+  color: #e3edf8;
+}
+
+.qsHeadlineMain p {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 520px;
+  margin: 8px 0 0;
+  color: #d5e7ec;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.qsHeadlineMain p svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+
+.qsHeadlineMain p b {
+  color: white;
+  font-size: 12px;
+}
+
+.qsHeadlineAside {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 9px;
+  min-width: 126px;
+  padding-left: 16px;
+  border-left: 1px solid #ffffff24;
+}
+
+.qsStamp {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #0d5d50;
+  background: #dff7ef;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.qsStamp.warn {
+  color: #805000;
+  background: #ffebbf;
+}
+
+.qsStamp.bad {
+  color: #8e3431;
+  background: #ffe0dd;
+}
+
+.qsHeadlineAside > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.qsHeadlineAside small {
+  color: #b8d1de;
+  font-size: 8.5px;
+}
+
+.qsHeadlineAside b {
+  margin-top: 1px;
+  color: white;
+  font-size: 12px;
+}
+
+.qsNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 11px;
+  padding: 10px 12px;
+  border: 1px solid #cfe1ee;
+  border-radius: 11px;
+  color: #31536c;
+  background: #f0f7fc;
+}
+
+.qsNotice > span {
+  margin-top: 2px;
+  color: #347f9b;
+}
+
+.qsNotice.warn {
+  border-color: #f0d7a6;
+  color: #754b0e;
+  background: #fff8e9;
+}
+
+.qsNotice.warn > span {
+  color: #c17812;
+}
+
+.qsNotice.good {
+  border-color: #c8e8dc;
+  color: #285f4c;
+  background: #eff9f5;
+}
+
+.qsNotice.good > span {
+  color: #168067;
+}
+
+.qsNotice b {
+  display: block;
+  font-size: 10.5px;
+}
+
+.qsNotice p {
+  margin: 2px 0 0;
+  font-size: 9.5px;
+  line-height: 1.55;
+}
+
+.qsKpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.qsKpis > div {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e0e8ef;
+  border-radius: 12px;
+  background: #fafcfd;
+}
+
+.qsKpis small {
+  display: block;
+  overflow: hidden;
+  color: #718496;
+  font-size: 8.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsKpis b {
+  display: block;
+  overflow: hidden;
+  margin-top: 4px;
+  color: #12324e;
+  font: 750 19px/1.1 Arial, 'Microsoft YaHei', sans-serif;
+  letter-spacing: -0.4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsKpis b.neg {
+  color: var(--qs-red);
+}
+
+.qsKpis b i {
+  margin-left: 3px;
+  color: #6c8092;
+  font: 500 8.5px/1 'Microsoft YaHei', sans-serif;
+  letter-spacing: 0;
+}
+
+.qsKpis span {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  color: #8b99a6;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsTalkTitle {
+  margin: 19px 2px 9px;
+}
+
+.qsTalkTitle small,
+.qsSensitivityHead small,
+.qsCardTitle small {
+  display: block;
+  color: #17877f;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.qsTalkTitle h3,
+.qsSensitivityHead h3,
+.qsCardTitle h3 {
+  margin: 2px 0 0;
+  color: #17354f;
+  font-size: 15px;
+}
+
+.qsTalkGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qsTalkCard {
+  position: relative;
+  min-width: 0;
+  padding: 13px 13px 11px;
+  border: 1px solid #dde7ef;
+  border-radius: 13px;
+  background: #f8fafc;
+}
+
+.qsTalkCard.heroCard {
+  border-color: #b9e0dc;
+  background: linear-gradient(150deg, #ecf9f7, #f8fcfc);
+}
+
+.qsTalkNo {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  color: #c4d2de;
+  font: 800 16px/1 Arial, sans-serif;
+}
+
+.qsTalkCard > small {
+  color: #708395;
+  font-size: 8.5px;
+}
+
+.qsTalkCard h4 {
+  margin: 7px 0 2px;
+  color: #123b57;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.qsTalkCard.heroCard h4 {
+  color: #08766e;
+  font-size: 21px;
+}
+
+.qsTalkCard p {
+  min-height: 30px;
+  margin: 0;
+  color: #617688;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.qsTalkRule {
+  height: 1px;
+  margin: 9px 0 8px;
+  background: #dfe8ef;
+}
+
+.qsTalkCard > span:not(.qsTalkNo) {
+  display: block;
+  color: #687d8e;
+  font-size: 8.5px;
+  line-height: 1.45;
+}
+
+.qsTalkCard > span b {
+  color: #304d64;
+}
+
+.qsTalkFoot {
+  display: flex !important;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-top: 7px;
+  border-top: 1px dashed #c9dbdf;
+}
+
+.qsTalkFoot svg {
+  width: 12px;
+  height: 12px;
+  margin-top: 1px;
+}
+
+.qsTalkFoot.good {
+  color: #18775a !important;
+}
+
+.qsTalkFoot.warn {
+  color: #9a620b !important;
+}
+
+.qsSensitivity {
+  margin-top: 12px;
+  padding: 13px 14px 11px;
+  border: 1px solid #dfe8ef;
+  border-radius: 14px;
+  background: #fafcfd;
+}
+
+.qsSensitivityHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.qsSensitivityHead > span {
+  color: #8a99a7;
+  font-size: 8.5px;
+}
+
+.qsSensitivityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.qsSensitivityGrid h4 {
+  margin: 0 0 5px;
+  color: #526b80;
+  font-size: 9.5px;
+}
+
+.qsSensitivity table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+}
+
+.qsSensitivity th {
+  padding: 5px 6px;
+  color: #7b8c9c;
+  background: #eff4f8;
+  font-size: 8px;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.qsSensitivity th:first-child,
+.qsSensitivity td:first-child {
+  text-align: left;
+}
+
+.qsSensitivity th:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.qsSensitivity th:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.qsSensitivity td {
+  padding: 6px;
+  border-bottom: 1px solid #e7edf2;
+  color: #314b63;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.qsSensitivity td small {
+  display: block;
+  margin-top: 1px;
+  color: #8695a3;
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.qsSensitivity td.neg {
+  color: var(--qs-red);
+}
+
+.qsSensitivity tr.current td {
+  color: #08766e;
+  background: #edf8f6;
+}
+
+.qsCostBar {
+  display: flex;
+  overflow: hidden;
+  height: 11px;
+  margin: 14px 0 8px;
+  border-radius: 999px;
+  background: #e8eef3;
+}
+
+.qsCostBar div {
+  background: #267bd7;
+}
+
+.qsCostBar span {
+  background: #e69b2d;
+}
+
+.qsCostLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #6a7e91;
+  font-size: 9px;
+}
+
+.qsCostLegend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qsCostLegend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: #267bd7;
+}
+
+.qsCostLegend i.service {
+  background: #e69b2d;
+}
+
+.qsCostLegend b {
+  color: #294861;
+}
+
+.qsFleetGrid,
+.qsOwnerGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.qsCostCard,
+.qsSaveCard,
+.qsShareCard,
+.qsOwnerResult {
+  min-width: 0;
+  padding: 15px 15px 13px;
+  border: 1px solid #dde7ef;
+  border-radius: 14px;
+  background: #fafcfd;
+}
+
+.qsCardTitle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qsCardTitle > b {
+  color: #164568;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.qsCostCard p,
+.qsSaveCard p {
+  margin: 10px 0 0;
+  color: #6c8092;
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.qsSaveCard {
+  color: white;
+  border-color: #1d5ea7;
+  background:
+    radial-gradient(circle at 90% 10%, #ffffff20 0 9%, transparent 10%),
+    linear-gradient(145deg, #1759ad, #12395f);
+  box-shadow: 0 10px 24px #12395f26;
+}
+
+.qsSaveCard .qsCardTitle small {
+  color: #a8d3ff;
+}
+
+.qsSaveCard .qsCardTitle h3 {
+  color: white;
+}
+
+.qsSaveCard .qsCardTitle > span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #164a79;
+  background: #cfe6ff;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.qsSaveCard > strong {
+  display: block;
+  margin-top: 20px;
+  color: white;
+  font: 750 29px/1.1 Arial, 'Microsoft YaHei', sans-serif;
+  letter-spacing: -0.8px;
+}
+
+.qsSaveCard > strong em {
+  margin-left: 5px;
+  color: #c5def5;
+  font: 500 10px/1 'Microsoft YaHei', sans-serif;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.qsSaveCard p {
+  color: #d4e7f8;
+}
+
+.qsFlowStrip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr) 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 12px 13px;
+  border: 1px solid #dce7ef;
+  border-radius: 14px;
+  background: #f7fafc;
+}
+
+.qsFlowStrip > div {
+  min-width: 0;
+}
+
+.qsFlowStrip small {
+  display: block;
+  color: #7b8e9f;
+  font-size: 8px;
+}
+
+.qsFlowStrip b {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #173c59;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsFlowStrip b.neg {
+  color: var(--qs-red);
+}
+
+.qsFlowStrip span {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  color: #7f90a0;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qsFlowStrip > i {
+  display: grid;
+  place-items: center;
+  color: #8ba4b5;
+}
+
+.qsFlowStrip > i svg {
+  width: 17px;
+  height: 17px;
+}
+
+.qsShareCard {
+  background: #fafbfc;
+}
+
+.qsPill {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 999px;
+  color: #805108;
+  background: #ffebc8;
+  font-size: 8px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.qsCompareBars {
+  display: grid;
+  gap: 11px;
+  margin: 17px 0 15px;
+}
+
+.qsCompareBars > div {
+  display: grid;
+  grid-template-columns: 64px minmax(70px, 1fr) 84px;
+  align-items: center;
+  gap: 8px;
+}
+
+.qsCompareBars span {
+  color: #5d7286;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.qsCompareBars i {
+  overflow: hidden;
+  height: 9px;
+  border-radius: 999px;
+  background: #e8edf2;
+}
+
+.qsCompareBars i b {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: #1c8b82;
+  transition: width 0.24s ease;
+}
+
+.qsCompareBars i b.orange {
+  background: #dd9029;
+}
+
+.qsCompareBars strong {
+  color: #29475f;
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.qsShareControl {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.qsShareControl label {
+  flex: none;
+  width: 52px;
+  color: #768999;
+  font-size: 8.5px;
+}
+
+.qsShareControl div {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.qsShareControl button {
+  min-width: 35px;
+  padding: 5px 7px;
+  border: 1px solid #dbe5ed;
+  color: #536a7e;
+  background: white;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.qsShareControl button:hover {
+  border-color: #dfad67;
+  background: #fff8ed;
+}
+
+.qsShareControl button.on {
+  border-color: #d88c26;
+  color: white;
+  background: #d88c26;
+  box-shadow: 0 4px 9px #d88c2633;
+}
+
+.qsOwnerResult {
+  display: flex;
+  flex-direction: column;
+  color: white;
+  border-color: #b87422;
+  background:
+    radial-gradient(circle at 92% 9%, #ffffff1b 0 9%, transparent 10%),
+    linear-gradient(145deg, #a9671c, #533b26);
+  box-shadow: 0 10px 24px #55381f26;
+}
+
+.qsOwnerResult > small {
+  color: #ffe0b4;
+  font-size: 8.5px;
+  font-weight: 700;
+}
+
+.qsOwnerResult > h3 {
+  margin: 12px 0 3px;
+  color: white;
+  font: 750 27px/1.12 Arial, 'Microsoft YaHei', sans-serif;
+  letter-spacing: -0.6px;
+}
+
+.qsOwnerResult > h3 em {
+  margin-left: 5px;
+  color: #f4d8b1;
+  font: 500 9px/1 'Microsoft YaHei', sans-serif;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.qsOwnerResult > p {
+  margin: 4px 0 13px;
+  color: #f3e2cd;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.qsOwnerInvestor {
+  margin-top: auto;
+  padding: 10px 11px;
+  border: 1px solid #ffffff26;
+  border-radius: 10px;
+  background: #ffffff12;
+}
+
+.qsOwnerInvestor > span {
+  display: block;
+  color: #f5d6ad;
+  font-size: 8px;
+}
+
+.qsOwnerInvestor > b {
+  display: block;
+  margin-top: 2px;
+  color: white;
+  font-size: 13px;
+}
+
+.qsOwnerInvestor > p {
+  margin: 5px 0 0;
+  color: #e7d6c1;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.qsOwnerInvestor.bad > b {
+  color: #ffd0c6;
+}
+
+.qsEmptyResult {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: 30px;
+  color: #718598;
+  text-align: center;
+}
+
+.qsEmptyResult > span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: #bd5e3a;
+  background: #fff0e9;
+}
+
+.qsEmptyResult h3 {
+  margin: 12px 0 4px;
+  color: #26445e;
+  font-size: 17px;
+}
+
+.qsEmptyResult p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.qsEmptyResult small {
+  margin-top: 8px;
+  color: #93a0ac;
+  font-size: 9px;
+}
+
+.qsShell.invalid .qsControl:has(input:invalid) {
+  border-color: #d76b64;
+  background: #fff5f4;
+}
+
+@media (max-width: 1120px) {
+  .qsLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .qsInputPanel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 22px;
+  }
+
+  .qsPanelHead,
+  .qsError,
+  .qsInputNote {
+    grid-column: 1 / -1;
+  }
+
+  .qsGroup,
+  .qsMore:first-of-type {
+    border-top: 0;
+  }
+
+  .qsMore {
+    align-self: start;
+  }
+
+  .qsInputNote {
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 900px) {
+  .qsHero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 25px 24px 40px;
+  }
+
+  .qsHeroActions {
+    padding-bottom: 0;
+  }
+
+  .qsPresetBar {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .qsPresetTitle {
+    flex: 1 1 auto;
+  }
+
+  .qsSaved {
+    align-self: center;
+  }
+
+  .qsPresetList {
+    order: 3;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 720px) {
+  main:has(.qsShell) {
+    padding-left: 2.5%;
+    padding-right: 2.5%;
+  }
+
+  .qtToolTabs {
+    display: flex;
+    width: 100%;
+  }
+
+  .qtToolTabs button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .qtToolTabs button small {
+    display: none;
+  }
+
+  .qsInputPanel {
+    display: block;
+  }
+
+  .qsGroup {
+    border-top: 1px solid #e9eef3;
+  }
+
+  .qsKpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .qsTalkGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .qsTalkCard p {
+    min-height: 0;
+  }
+
+  .qsFleetGrid,
+  .qsOwnerGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .qsRoles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .qsHero {
+    border-radius: 17px;
+    padding-inline: 19px;
+  }
+
+  .qsHeroActions {
+    width: 100%;
+  }
+
+  .qsHeroActions .qsBtn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .qsPresetBar {
+    margin-inline: 8px;
+  }
+
+  .qsPresetTitle small,
+  .qsSaved {
+    display: none;
+  }
+
+  .qsPresetList {
+    grid-template-columns: 1fr;
+  }
+
+  .qsResultPanel > #qsResultBody {
+    padding-inline: 13px;
+  }
+
+  .qsHeadline {
+    flex-direction: column;
+    padding: 17px;
+  }
+
+  .qsHeadlineAside {
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 0 0;
+    border-top: 1px solid #ffffff24;
+    border-left: 0;
+  }
+
+  .qsHeadlineAside > div {
+    align-items: flex-start;
+  }
+
+  .qsSensitivityGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .qsFlowStrip {
+    grid-template-columns: 1fr;
+  }
+
+  .qsFlowStrip > i {
+    display: none;
+  }
+
+  .qsCompareBars > div {
+    grid-template-columns: 58px minmax(55px, 1fr) 78px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qsShell *,
+  .qtToolTabs * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+
+  body > aside,
+  main:before,
+  .qtToolTabs,
+  .qsHeroActions,
+  .qsPresetBar,
+  .qsInputPanel,
+  .qsResultTop .qsCopy {
+    display: none !important;
+  }
+
+  main:has(.qsShell) {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  main:has(.qsShell) .wrap {
+    max-width: none;
+  }
+
+  .qsShell {
+    padding: 0;
+    font-size: 11px;
+  }
+
+  .qsHero,
+  .qsResultPanel > #qsAudience,
+  .qsResultPanel > #qsResultBody {
+    box-shadow: none;
+  }
+
+  .qsHero {
+    min-height: 0;
+    padding: 20px 24px;
+  }
+
+  .qsLayout {
+    display: block;
+    margin-top: 12px;
+  }
+
+  .qsResultPanel > #qsAudience {
+    display: none;
+  }
+
+  .qsResultPanel > #qsResultBody {
+    border: 0;
+    padding: 0;
+  }
+
+  .qsResultTop > div {
+    display: none;
+  }
+
+  .qsHeadline,
+  .qsStamp,
+  .qsCostBar,
+  .qsSaveCard,
+  .qsOwnerResult,
+  .qsCompareBars i b {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

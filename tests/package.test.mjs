@@ -53,6 +53,8 @@ test('编辑器清单和编辑器静态文件', async (t) => {
   assert.ok(html.includes('convert.js'))
   assert.ok(html.includes('investment-tool.css'))
   assert.ok(html.includes('investment-tool.js'))
+  assert.ok(html.includes('quick-tool.css'))
+  assert.ok(html.includes('quick-tool.js'))
   assert.ok(html.includes('workbench.js'))
   assert.ok(html.includes('workbench.css'))
   assert.ok(html.includes('user-fixed-templates.js'))
