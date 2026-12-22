@@ -343,6 +343,15 @@ window.solarDSH = (() => {
             p.v.some((s) => typeof s !== 'string')
           )
             return true
+          if (p.kind === 'original')
+            return (
+              !p.layout ||
+              !Array.isArray(p.layout.parts) ||
+              p.v.length > originalLimits.fields ||
+              p.v.some(
+                (s, k) => Array.from(s).length > fieldMax(p.kind, k),
+              )
+            )
           if (p.kind === 'bullets')
             return (
               !p.v.length ||

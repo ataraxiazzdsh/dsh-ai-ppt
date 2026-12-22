@@ -41,10 +41,18 @@ async function download(d, asFile = false) {
         return canvas.toDataURL()
       }),
     )
-    d.pages.forEach(({ kind, v }, i) => {
+    d.pages.forEach(({ kind }, i) => {
       const sheet = ppt.addSlide()
       if (d.pages[i].notes) sheet.addNotes(d.pages[i].notes)
-      sheet.background = { data: backgrounds[kind === 'cover' ? 0 : 1] }
+      if (kind === 'original') {
+        const background = d.pages[i].layout?.background || {
+            color: '#ffffff',
+          },
+          image = background.asset && d.assets?.[background.asset]
+        sheet.background = image
+          ? { data: image }
+          : { color: (background.color || '#ffffff').slice(1) }
+      } else sheet.background = { data: backgrounds[kind === 'cover' ? 0 : 1] }
       drawNative(ppt, sheet, d, i)
     })
     let blob = await ppt.write({ outputType: 'blob' })
@@ -105,6 +113,10 @@ function drawNative(
   const sx = width / 1000,
     sy = height / 562.5,
     scale = Math.min(sx, sy) * 75
+  if (kind === 'original') {
+    drawOriginalNative(ppt, sheet, d, i, width, height)
+    return
+  }
   if (kind === 'compare') {
     const rows = Array.from({ length: 4 }, (_, r) =>
       Array.from({ length: 3 }, (_, j) => ({
@@ -212,6 +224,138 @@ function drawNative(
         valign: 'top',
         paraSpaceAfter: 0,
         paraSpaceBefore: 0,
+      })
+    }
+  }
+}
+
+// Export a fidelity page from the same model used by the online editor.
+// Text stays editable and retains its original position, colour and weight.
+function drawOriginalNative(ppt, sheet, d, i, width, height) {
+  const page = d.pages[i],
+    model = page.layout || { parts: [] },
+    assets = d.assets || {},
+    sx = width / 1000,
+    sy = height / 562.5,
+    hex = (color, fallback = '1D1D1A') => {
+      const value = String(color || '').replace(/^#/, '')
+      return /^[\da-f]{6}$/i.test(value) ? value.toUpperCase() : fallback
+    },
+    transparency = (opacity) =>
+      Math.round(100 * (1 - Math.max(0, Math.min(1, opacity ?? 1)))),
+    box = (part) => ({
+      x: part.x * sx,
+      y: part.y * sy,
+      w: part.w * sx,
+      h: part.h * sy,
+    }),
+    align = (value) =>
+      ['center', 'right', 'justify'].includes(value) ? value : 'left',
+    valign = (value) =>
+      value === 'ctr' ? 'middle' : value === 'b' ? 'bottom' : 'top',
+    valueOf = (text) =>
+      text.key == null
+        ? text.text || ''
+        : page.v[text.key] == null
+          ? ''
+          : String(page.v[text.key])
+  for (const part of model.parts || []) {
+    const rect = box(part)
+    if (part.type === 'rect') {
+      sheet.addShape(ppt.ShapeType.rect, {
+        ...rect,
+        fill: {
+          color: hex(part.fill?.color, 'FFFFFF'),
+          transparency: transparency(part.fill?.opacity),
+        },
+        line: { transparency: 100 },
+      })
+      continue
+    }
+    if (part.type === 'image') {
+      const data = assets[part.asset]
+      if (data) sheet.addImage({ ...rect, data })
+      continue
+    }
+    if (part.type === 'textbox') {
+      if (part.fill)
+        sheet.addShape(ppt.ShapeType.rect, {
+          ...rect,
+          fill: {
+            color: hex(part.fill.color, 'FFFFFF'),
+            transparency: transparency(part.fill.opacity),
+          },
+          line: { transparency: 100 },
+        })
+      const items = (part.items || []).map((text) => ({
+        text: (text.bullet ? text.bullet + ' ' : '') + valueOf(text),
+        options: {
+          fontSize: text.pt || text.size * 0.96,
+          bold: !!text.bold,
+          italic: !!text.italic,
+          underline: text.underline ? { style: 'sng' } : undefined,
+          color: hex(text.color),
+          fontFace: text.font || 'Microsoft YaHei',
+          align: align(text.align),
+          breakLine: true,
+        },
+      }))
+      const visible = items.filter((item) => item.text.trim())
+      if (!visible.length) continue
+      const first = (part.items || [])[0] || {}
+      sheet.addText(
+        visible.length === 1 ? visible[0].text : visible,
+        {
+          ...rect,
+          margin: 0,
+          fit: 'shrink',
+          valign: valign(part.anchor),
+          align: align(first.align),
+          fontFace: first.font || 'Microsoft YaHei',
+          fontSize: first.pt || first.size * 0.96,
+          bold: !!first.bold,
+          italic: !!first.italic,
+          color: hex(first.color),
+          paraSpaceAfter: 0,
+          paraSpaceBefore: 0,
+        },
+      )
+      continue
+    }
+    if (part.type === 'table') {
+      const cells = (part.rows || []).map((row) =>
+        row.map((cell) => {
+          const texts = (cell.items || []).filter((item) => valueOf(item).trim()),
+            first = texts[0] || {}
+          return {
+            text: texts.map(valueOf).join('\n'),
+            options: {
+              ...(cell.fill
+                ? { fill: { color: hex(cell.fill.color, 'FFFFFF') } }
+                : {}),
+              color: hex(first.color),
+              bold: !!first.bold,
+              italic: !!first.italic,
+              fontSize: first.pt || first.size * 0.96 || 15,
+              fontFace: first.font || 'Microsoft YaHei',
+              align: align(first.align),
+              valign: valign(cell.anchor),
+            },
+          }
+        }),
+      )
+      const edge =
+        (part.rows || []).flat().find((cell) => cell.border)?.border ||
+        '#d9dde2',
+        pad = (part.rows?.[0]?.[0]?.padding || 0) * sx
+      sheet.addTable(cells, {
+        ...rect,
+        colW: (part.colWidths || []).map((w) => w * sx),
+        rowH: (part.rowHeights || []).map((h) => h * sy),
+        margin: pad,
+        fontFace: 'Microsoft YaHei',
+        autoPage: false,
+        border: { type: 'solid', pt: 0.75, color: hex(edge, 'D9DDE2') },
       })
     }
   }

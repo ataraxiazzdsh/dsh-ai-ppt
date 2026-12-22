@@ -114,6 +114,7 @@ function storeDeck(d) {
   try {
     solarStore.setItem('decks', JSON.stringify(docs))
   } catch {
+    if (window.solarDSH) return true
     notify('浏览器存储已满，请导出作品')
     return false
   }
@@ -178,6 +179,7 @@ function cards(items, mode) {
           edit({
             theme: d.theme,
             pages: structuredClone(d.pages),
+            assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
             extraInputs: structuredClone(d.extraInputs),
             source: d.name,
@@ -197,6 +199,7 @@ function cards(items, mode) {
           edit({
             theme: d.theme,
             pages: structuredClone(d.pages),
+            assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
             extraInputs: structuredClone(d.extraInputs),
           })

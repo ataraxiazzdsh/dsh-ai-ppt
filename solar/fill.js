@@ -338,6 +338,282 @@ async function slideImages(deck, s) {
   }
   return images
 }
+
+// Capture the visible slide as a compact, serializable scene. The online
+// editor can then keep the original geometry, typography, colours and common
+// shapes while every source paragraph remains an editable field.
+function officePaint(node) {
+  const solid = child(node, 'solidFill'),
+    srgb = firstXML(solid, 'srgbClr'),
+    hex = srgb?.getAttribute('val')
+  if (!/^[\da-f]{6}$/i.test(hex || '')) return null
+  const alpha = Number(child(srgb, 'alpha')?.getAttribute('val'))
+  return {
+    color: '#' + hex.toLowerCase(),
+    opacity: Number.isFinite(alpha)
+      ? Math.max(0, Math.min(1, 1 - alpha / 100000))
+      : 1,
+  }
+}
+function officeParagraph(item, width) {
+  const pPr = child(item.p, 'pPr'),
+    run =
+      firstXML(item.p, 'rPr') ||
+      firstXML(item.p, 'endParaRPr') ||
+      firstXML(item.p, 'defRPr'),
+    sz = Math.max(600, Number(run?.getAttribute('sz')) || 1800),
+    align = {
+      ctr: 'center',
+      r: 'right',
+      just: 'justify',
+      dist: 'justify',
+    }[pPr?.getAttribute('algn')] || 'left',
+    typeface = firstXML(run, 'latin')?.getAttribute('typeface') || '',
+    font = /^(?!\+)[\p{L}\p{N} _-]{1,60}$/u.test(typeface)
+      ? typeface
+      : 'Microsoft YaHei',
+    paraBullet = child(pPr, 'buChar')?.getAttribute('char')
+  let bullet = paraBullet || null
+  if (!bullet && child(pPr, 'buAutoNum')) bullet = '•'
+  if (child(pPr, 'buNone')) bullet = null
+  const linePct = Number(
+    firstXML(child(pPr, 'lnSpc'), 'spcPct')?.getAttribute('val'),
+  )
+  return {
+    size: (sz * 127000) / width,
+    pt: sz / 100,
+    color: officePaint(run)?.color || '#1d1d1a',
+    bold: ['1', 'true'].includes(run?.getAttribute('b')),
+    italic: ['1', 'true'].includes(run?.getAttribute('i')),
+    underline: !!run?.getAttribute('u') && run.getAttribute('u') !== 'none',
+    align,
+    font,
+    lineHeight: Number.isFinite(linePct)
+      ? Math.max(0.9, Math.min(2, (linePct / 100000) * 1.2))
+      : 1.17,
+    bullet,
+  }
+}
+function officeLayoutModel(deck, s, images, intern) {
+  const { width, height } = deck,
+    ux = 1000 / width,
+    uy = 562.5 / height,
+    parts = [],
+    placed = new Set(),
+    warnings = [],
+    bg = firstXML(s.xml, 'bgPr', presNS),
+    background = {
+      color: rgb(bg)?.toLowerCase() || '#ffffff',
+      asset: intern(images.get(firstXML(bg, 'blip'))),
+    },
+    ordered = s.heading
+      ? [
+          s.heading,
+          ...s.items.filter((it) => it !== s.heading && !it.counter),
+        ]
+      : s.items.filter((it) => !it.counter),
+    fields = new Map(ordered.map((it, index) => [it, index]))
+  s.onlineFields = ordered.map((it) => String(it.value ?? ''))
+  function geometry(shape, transform) {
+    const xf =
+      child(child(shape, 'spPr'), 'xfrm') ||
+      child(shape, 'xfrm') ||
+      child(child(shape, 'grpSpPr'), 'xfrm')
+    const off = child(xf, 'off'),
+      ext = child(xf, 'ext')
+    if (!off || !ext) return null
+    const x = +off.getAttribute('x') * transform.sx + transform.x,
+      y = +off.getAttribute('y') * transform.sy + transform.y,
+      w = +ext.getAttribute('cx') * transform.sx,
+      h = +ext.getAttribute('cy') * transform.sy
+    if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null
+    return { xf, x, y, w, h }
+  }
+  function paragraphs(container) {
+    return s.items
+      .filter((it) => it.parent === container)
+      .map((it) => {
+        placed.add(it)
+        return {
+          ...(it.counter === undefined
+            ? { key: fields.get(it) }
+            : { key: null, text: it.value }),
+          ...officeParagraph(it, width),
+        }
+      })
+  }
+  function tablePart(table, box) {
+    const colNodes = allXML(table, 'gridCol'),
+      rawCols = colNodes.map((n) => Number(n.getAttribute('w')) || 0),
+      sum = rawCols.reduce((a, b) => a + b, 0) || box.w,
+      rows = allXML(table, 'tr').map((tr) => {
+        const height = (Number(tr.getAttribute('h')) || sum / rawCols.length) * uy
+        return {
+          height,
+          cells: Array.from(tr.children)
+            .filter((n) => n.localName === 'tc')
+            .map((tc) => {
+              const pr = child(tc, 'tcPr'),
+                line = child(pr, 'lnL') || child(pr, 'lnT'),
+                fill = officePaint(pr),
+                border = officePaint(line),
+                pad = Number(pr?.getAttribute('marL') ?? 91440) * ux
+              return {
+                fill,
+                border: border?.color || null,
+                borderWidth: Math.max(
+                  0.05,
+                  ((Number(line?.getAttribute('w')) || 12700) * ux) / 10,
+                ),
+                padding: pad,
+                anchor: pr?.getAttribute('anchor') || 't',
+                align: 'left',
+                items: paragraphs(tc),
+              }
+            }),
+        }
+      })
+    parts.push({
+      type: 'table',
+      x: box.x * ux,
+      y: box.y * uy,
+      w: box.w * ux,
+      h: box.h * uy,
+      colWidths: rawCols.map((w) => ((box.w * ux) / sum) * w),
+      rowHeights: rows.map((r) => r.height),
+      rows: rows.map((r) => r.cells),
+    })
+  }
+  function draw(shape, transform) {
+    const box = geometry(shape, transform)
+    if (!box) return
+    const { xf, x, y, w, h } = box
+    if (shape.localName === 'grpSp') {
+      const orig = child(xf, 'chOff'),
+        ext = child(xf, 'chExt')
+      if (!orig || !ext) return
+      const sx = w / (+ext.getAttribute('cx') || w),
+        sy = h / (+ext.getAttribute('cy') || h)
+      for (const childShape of shape.children)
+        draw(childShape, {
+          sx,
+          sy,
+          x: x - sx * Number(orig.getAttribute('x')),
+          y: y - sy * Number(orig.getAttribute('y')),
+        })
+      return
+    }
+    const picture = firstXML(shape, 'blip')
+    if (picture) {
+      const asset = intern(images.get(picture))
+      if (asset) {
+        parts.push({
+          type: 'image',
+          asset,
+          x: x * ux,
+          y: y * uy,
+          w: w * ux,
+          h: h * uy,
+        })
+      } else warnings.push('部分图片格式未迁入')
+      return
+    }
+    if (
+      firstXML(
+        shape,
+        'chart',
+        'http://schemas.openxmlformats.org/drawingml/2006/chart',
+      )
+    ) {
+      parts.push({
+        type: 'rect',
+        x: x * ux,
+        y: y * uy,
+        w: w * ux,
+        h: h * uy,
+        fill: { color: '#f3f5f7', opacity: 0.7 },
+      })
+      if (!warnings.includes('图表以占位区域保留，原文件未修改'))
+        warnings.push('图表以占位区域保留，原文件未修改')
+      return
+    }
+    const table = firstXML(shape, 'tbl')
+    if (table) {
+      tablePart(table, box)
+      return
+    }
+    const items = paragraphs(shape),
+      fill = officePaint(child(shape, 'spPr'))
+    if (items.length) {
+      const body = child(child(shape, 'txBody'), 'bodyPr'),
+        emu = (name, fallback) =>
+          Number(body?.getAttribute(name) ?? fallback) || 0
+      parts.push({
+        type: 'textbox',
+        x: x * ux,
+        y: y * uy,
+        w: w * ux,
+        h: h * uy,
+        anchor: body?.getAttribute('anchor') || 't',
+        padding: {
+          left: emu('lIns', 91440) * ux,
+          top: emu('tIns', 45720) * uy,
+          right: emu('rIns', 91440) * ux,
+          bottom: emu('bIns', 45720) * uy,
+        },
+        fill,
+        items,
+      })
+    } else if (fill) {
+      const preset = firstXML(child(shape, 'spPr'), 'prstGeom')?.getAttribute(
+        'prst',
+      )
+      parts.push({
+        type: 'rect',
+        x: x * ux,
+        y: y * uy,
+        w: w * ux,
+        h: h * uy,
+        fill,
+        radius:
+          preset === 'roundRect'
+            ? '8px'
+            : preset === 'ellipse'
+              ? '50%'
+              : undefined,
+      })
+    }
+  }
+  const root = firstXML(s.xml, 'spTree', presNS)
+  for (const shape of root?.children || [])
+    draw(shape, { x: 0, y: 0, sx: 1, sy: 1 })
+  return { background, parts, warnings, fields: s.onlineFields }
+}
+async function prepareOfficeLayouts(deck) {
+  if (deck._onlineLayouts) return deck
+  const assets = {},
+    assetIds = new Map(),
+    intern = (data) => {
+      if (!data) return null
+      if (assetIds.has(data)) return assetIds.get(data)
+      const id = 'a' + (assetIds.size + 1)
+      assetIds.set(data, id)
+      assets[id] = data
+      return id
+    }
+  for (const slide of deck.slides) {
+    let images
+    try {
+      images = await slideImages(deck, slide)
+    } catch {
+      images = new Map()
+    }
+    slide.onlineLayout = officeLayoutModel(deck, slide, images, intern)
+  }
+  deck.assets = assets
+  deck._onlineLayouts = true
+  return deck
+}
 // The layout view deliberately renders only local bitmap images and plain text.
 function layoutView(deck, s, images) {
   const { width, height } = deck
@@ -452,33 +728,75 @@ function layoutView(deck, s, images) {
   return `<div class="officeCanvas" style="aspect-ratio:${width}/${height};background:${fill}">${img ? '<img alt="" style="inset:0;width:100%;height:100%" src="' + img + '">' : ''}${shapes || '<div class="chartGhost" style="inset:0">此页未识别到可编辑文字</div>'}</div>`
 }
 
-function onlineDialog(deck, onConvert) {
-  const sample = officeOnline.convert(deck, {
-    theme: 3,
-    id: '00000000-0000-0000-0000-000000000000',
-    now: '',
-  })
-  const count = sample.pages.length,
-    empty = sample.origin.placeholders,
-    lists = sample.pages.filter((p) => ['cover', 'list'].includes(p.kind)).length
+async function onlineDialog(deck, onConvert) {
+  notify('正在读取原稿版式…')
+  try {
+    await prepareOfficeLayouts(deck)
+  } catch (e) {
+    return notify('无法读取版式：' + e.message)
+  }
   modal(
     '转为在线演示稿',
-    `<p>保留原文件的文字、页序和演讲备注，整理为插件自己的在线版式。转换后会立即保存到「我的作品」并打开在线编辑器，可直接修改或交给目标对话的 AI 改稿。</p>
- <label>在线稿风格<select id="onlineTheme">${themes.map((name, i) => `<option value="${i}" ${i === 3 ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
- <div class="onlineFacts"><span><b>${deck.slides.length}</b> 原始页</span><span><b>${count}</b> 在线页</span><span><b>${sample.pages.reduce((n, p) => n + Math.max(0, p.v.length - 1), 0)}</b> 正文段</span></div>
- <p class="solarWarn">在线稿按文字重排。${lists ? `${lists} 页套用封面或要点版式，其余使用` : '全部页面使用'}可容纳多段文字的长文页，表格按行整理并合并相邻短标签。原始字体、图片、图表数据、动画和特殊效果不会迁入在线稿，原 PPTX 保持不变。</p>${empty.length ? `<p class="solarWarn">第 ${empty.join('、')} 页未识别到可编辑文字，在线稿中保留了占位页。</p>` : ''}
+    `<p>把 PPTX 转为可在线编辑、可由目标对话 AI 改稿的独立草稿。转换后立即保存到「我的作品」，原 PPTX 保持不变。</p>
+ <label>转换方式<select id="onlineMode"><option value="preserve" selected>保留原版式（推荐）</option><option value="theme">套用在线风格（重新排版文字）</option></select></label>
+ <label id="onlineThemeRow" hidden>在线稿风格<select id="onlineTheme">${themes.map((name, i) => `<option value="${i}" ${i === 6 ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>
+ <div class="onlineFacts" id="onlineFacts"></div>
+ <p class="solarWarn" id="onlineHint"></p><p class="solarWarn" id="onlineExtra"></p>
  <div class="tools"><button class="secondary" id="onlineCancel">取消</button><button class="primary" id="onlineConfirm">转换并打开在线编辑器</button></div>`,
   )
+  function sample() {
+    return officeOnline.convert(deck, {
+      mode: $('#onlineMode').value,
+      theme: +$('#onlineTheme').value,
+      id: '00000000-0000-0000-0000-000000000000',
+      now: '',
+    })
+  }
+  function updateOnline() {
+    const preserve = $('#onlineMode').value === 'preserve',
+      preview = sample(),
+      paragraphs = preview.pages.reduce(
+        (n, p) =>
+          n +
+          (p.kind === 'original'
+            ? p.v.length
+            : Math.max(0, p.v.length - 1)),
+        0,
+      )
+    $('#onlineThemeRow').hidden = preserve
+    $('#onlineFacts').innerHTML =
+      `<span><b>${deck.slides.length}</b> 原始页</span><span><b>${preview.pages.length}</b> 在线页</span><span><b>${paragraphs}</b> 可编辑文字</span>`
+    $('#onlineHint').textContent = preserve
+      ? '原版的页面背景、文字位置、字号、颜色、色块、图片和表格版式会保留；点画布文字或右侧字段即可原位修改，AI 也能逐段改写并保留样式。'
+      : '这种模式会忽略原版位置与样式，把文字套入统一的封面、要点或长文版式。表格会按行整理，页数可能变化。'
+    const details = preserve
+      ? [...new Set(preview.origin.warnings || [])]
+      : preview.origin.placeholders.length
+        ? ['第 ' + preview.origin.placeholders.join('、') + ' 页未识别到文字，保留了占位页。']
+        : []
+    $('#onlineExtra').textContent = details.length
+      ? '提示：' + details.join('；') + '。'
+      : ''
+  }
+  $('#onlineMode').onchange = updateOnline
+  $('#onlineTheme').onchange = updateOnline
+  updateOnline()
   $('#onlineCancel').onclick = () => $('dialog').close()
   $('#onlineConfirm').onclick = () => {
+    const mode = $('#onlineMode').value
     const next = officeOnline.convert(deck, {
+      mode,
       theme: +$('#onlineTheme').value,
       id: crypto.randomUUID(),
       now: new Date().toISOString(),
     })
     $('dialog').close()
     onConvert(next)
-    notify('已转为在线稿并保存，可用 DSH 改稿')
+    notify(
+      mode === 'preserve'
+        ? '已按原版式转为在线稿，可直接改字或用 DSH 改稿'
+        : '已套用在线风格并保存，可用 DSH 改稿',
+    )
   }
 }
 

@@ -144,13 +144,18 @@ layouts.closing = ['结束页', '结束语', '下一步', '联系人']
 // Imported slides can contain many paragraphs or table cells. Unlike the
 // creative layouts above, online long-form pages keep a variable text list.
 layouts.bullets = ['导入长文页', '标题', '正文段落']
+// PPTX pages converted without reflow keep their original geometry in
+// page.layout. Every paragraph stays a normal, editable text field.
+layouts.original = ['原版式页', '文字内容']
 const bulletLimits = { title: 80, body: 300, items: 24 }
+const originalLimits = { fields: 400, text: 3000 }
 function page(kind, ...v) {
   if (kind === 'bullets') return { kind, v: v.map((s) => s ?? '') }
   return { kind, v: layouts[kind].slice(1).map((_, i) => v[i] ?? '') }
 }
 function pageLabel(kind, key) {
   if (kind === 'bullets') return key ? '正文 ' + key : '标题'
+  if (kind === 'original') return key ? '文字 ' + (key + 1) : '标题'
   return layouts[kind]?.[key + 1] || '内容'
 }
 const presets = [
@@ -277,6 +282,7 @@ const padded = (n) => String(n).padStart(2, '0')
 function fieldMax(kind, k) {
   if (kind === 'bullets')
     return k === 0 ? bulletLimits.title : bulletLimits.body
+  if (kind === 'original') return originalLimits.text
   if (!k) return kind === 'cover' ? 40 : 32
   if (kind === 'cover' || kind === 'closing' || kind === 'section')
     return kind === 'section' && k === 1 ? 4 : 40
@@ -294,6 +300,7 @@ function validNumber(value) {
 // 1000 × 562.5 units. Use the same geometry for the editor and PowerPoint.
 const reportLogo = { x: 836.3, y: 518.5, w: 104.1, h: (104.1 * 68) / 309 }
 function scene(d, i) {
+  if (d.pages[i]?.kind === 'original') return originalScene(d, i)
   const parts = pageScene(d, i)
   if (d.theme === reportTheme && truckPics.huaweiLogo)
     parts.push({
@@ -501,6 +508,8 @@ function pageScene(d, i) {
   return parts
 }
 function slide(d, i, interactive = false) {
+  if (d.pages[i]?.kind === 'original')
+    return originalSlide(d, i, interactive)
   const cover = d.pages[i].kind === 'cover'
   const html = scene(d, i)
     .map((o) => {
@@ -532,6 +541,161 @@ function slide(d, i, interactive = false) {
     })
     .join('')
   return `<div class="slide">${art(d.theme, cover)}${html}</div>`
+}
+
+// The fidelity online page is built from a small, serializable model captured
+// while the PPTX is open. Geometry uses the same 1000 × 562.5 units as scene().
+function nativeColor(fill) {
+  if (!fill?.color) return 'transparent'
+  if (fill.opacity == null || fill.opacity >= 1) return fill.color
+  const hex = /^#([\da-f]{6})$/i.exec(fill.color)?.[1]
+  if (!hex) return fill.color
+  const [r, g, b] = hex.match(/../g).map((v) => parseInt(v, 16))
+  return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, fill.opacity))})`
+}
+function nativePosition(o) {
+  return `left:${o.x / 10}%;top:${o.y / 10}cqw;width:${o.w / 10}%;height:${o.h / 10}cqw;`
+}
+function originalScene(d, i) {
+  const page = d.pages[i],
+    model = page.layout || { parts: [] },
+    assets = d.assets || {},
+    parts = []
+  for (const item of model.parts || []) {
+    const box = { x: item.x, y: item.y, w: item.w, h: item.h }
+    if (item.type === 'rect')
+      parts.push({
+        type: 'rect',
+        ...box,
+        color: item.fill?.color || '#ffffff',
+        opacity: item.fill?.opacity,
+      })
+    else if (item.type === 'image')
+      parts.push({
+        type: 'nativeImage',
+        ...box,
+        asset: item.asset,
+        src: assets[item.asset] || '',
+      })
+    else if (item.type === 'table') {
+      parts.push({ type: 'nativeTable', ...box })
+    } else if (item.type === 'textbox') {
+      if (item.fill)
+        parts.push({
+          type: 'rect',
+          ...box,
+          color: item.fill.color,
+          opacity: item.fill.opacity,
+        })
+      const pad = item.padding || {}
+      for (const text of item.items || []) {
+        const str =
+          text.key == null ? text.text || '' : page.v[text.key] || ''
+        parts.push({
+          type: 'nativeText',
+          key: text.key,
+          str,
+          x: item.x + (pad.left || 0),
+          y: item.y + (pad.top || 0),
+          w: Math.max(0, item.w - (pad.left || 0) - (pad.right || 0)),
+          h: Math.max(0, item.h - (pad.top || 0) - (pad.bottom || 0)),
+          size: text.size,
+          pt: text.pt,
+          bold: !!text.bold,
+          italic: !!text.italic,
+          color: text.color || '#1d1d1a',
+          align: text.align || 'left',
+          font: text.font,
+          bullet: text.bullet,
+        })
+      }
+    }
+  }
+  return parts
+}
+function originalSlide(d, i, interactive) {
+  const page = d.pages[i],
+    model = page.layout || { parts: [] },
+    assets = d.assets || {}
+  const background = model.background || { color: '#ffffff' }
+  const backdrop = background.asset && assets[background.asset]
+    ? `<img class="nativeImage" alt="" style="left:0;top:0;width:100%;height:100%" src="${esc(assets[background.asset])}">`
+    : `<div class="nativeRect" style="left:0;top:0;width:100%;height:100%;background:${nativeColor({ color: background.color || '#ffffff' })}"></div>`
+  const field = (text) => {
+    const key = text.key
+    const value =
+      key == null
+        ? text.text || ''
+        : page.v[key] == null
+          ? ''
+          : String(page.v[key])
+    const attrs =
+      interactive && key != null
+        ? ` data-key="${key}" title="点击修改${pageLabel('original', key)}"`
+        : ''
+    const bullet = text.bullet ? ` data-bullet="${esc(text.bullet)}"` : ''
+    const style =
+      `font-size:${Number(text.size || 18) / 10}cqw;` +
+      `line-height:${Number(text.lineHeight || 1.17)};` +
+      `color:${text.color || '#1d1d1a'};` +
+      `text-align:${['left', 'center', 'right', 'justify'].includes(text.align) ? text.align : 'left'};` +
+      `font-weight:${text.bold ? 700 : 400};` +
+      (text.italic ? 'font-style:italic;' : '') +
+      (text.underline ? 'text-decoration:underline;' : '') +
+      (text.font ? `font-family:'${text.font}',Microsoft YaHei,sans-serif;` : '')
+    return `<div class="nativeField"${attrs}${bullet} style="${style}">${esc(value)}</div>`
+  }
+  const content = (model.parts || [])
+    .map((part) => {
+      const position = nativePosition(part)
+      if (part.type === 'rect')
+        return `<div class="nativeRect" style="${position}background:${nativeColor(part.fill)};${part.radius ? `border-radius:${part.radius};` : ''}"></div>`
+      if (part.type === 'image') {
+        const src = assets[part.asset]
+        return src
+          ? `<img class="nativeImage" alt="" style="${position}" src="${esc(src)}">`
+          : ''
+      }
+      if (part.type === 'textbox') {
+        const pad = part.padding || {}
+        const anchor =
+          part.anchor === 'ctr'
+            ? 'center'
+            : part.anchor === 'b'
+              ? 'flex-end'
+              : 'flex-start'
+        return `<div class="nativeTextBox" style="${position}justify-content:${anchor};padding:${(pad.top || 0) / 10}cqw ${(pad.right || 0) / 10}cqw ${(pad.bottom || 0) / 10}cqw ${(pad.left || 0) / 10}cqw;${part.fill ? `background:${nativeColor(part.fill)};` : ''}">${(part.items || []).map(field).join('')}</div>`
+      }
+      if (part.type === 'table') {
+        const cols = (part.colWidths || [])
+          .map((w) => `<col style="width:${(100 * w) / part.w}%">`)
+          .join('')
+        const rowHeights = part.rowHeights || []
+        const rows = (part.rows || [])
+          .map(
+            (row, i) =>
+              `<tr${rowHeights[i] ? ` style="height:${rowHeights[i] / 10}cqw"` : ''}>${row
+                .map((cell) => {
+                  const align =
+                    cell.anchor === 'ctr'
+                      ? 'middle'
+                      : cell.anchor === 'b'
+                        ? 'bottom'
+                        : 'top'
+                  const border = cell.border
+                    ? `${cell.borderWidth || 0.1}cqw solid ${cell.border}`
+                    : 'none'
+                  return `<td style="background:${nativeColor(cell.fill)};vertical-align:${align};text-align:${cell.align || 'left'};border:${border};padding:${(cell.padding || 0) / 10}cqw;">${(cell.items || []).map(field).join('')}</td>`
+                })
+                .join('')}</tr>`,
+          )
+          .join('')
+        return `<table class="nativeTable" style="${position}"><colgroup>${cols}</colgroup><tbody>${rows}</tbody></table>`
+      }
+      return ''
+    })
+    .join('')
+  return `<div class="slide nativeSlide">${backdrop}${content}</div>`
 }
 
 // Online pages created from an imported PPTX can contain any number of

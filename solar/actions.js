@@ -52,7 +52,7 @@ const solarActions = (() => {
         page: j + 1,
         kind,
         v,
-        ...(kind === 'bullets'
+        ...(kind === 'bullets' || kind === 'original'
           ? { labels: v.map((_, k) => pageLabel(kind, k)) }
           : {}),
         notes,
@@ -254,6 +254,7 @@ const solarActions = (() => {
         assert(
           Object.hasOwn(layouts, kind) &&
             kind !== 'cover' &&
+            kind !== 'original' &&
             Array.isArray(a.values) &&
             (kind === 'bullets'
               ? a.values.length >= 1 && a.values.length <= slots
@@ -278,7 +279,10 @@ const solarActions = (() => {
           log('第 ' + n + ' 页移到第 ' + a.to + ' 页')
           focus = a.to - 1
         } else if (op === 'layout') {
-          assert(standard.includes(p.kind) && standard.includes(kind))
+          assert(
+            ['list', 'cards', 'steps'].includes(p.kind) &&
+              ['list', 'cards', 'steps'].includes(kind),
+          )
           if (p.manual?.includes('kind')) warnings.add('覆盖手选版式')
           p.kind = kind
           log('第 ' + n + ' 页 · ' + layouts[kind][0])

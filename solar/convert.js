@@ -210,7 +210,52 @@ const officeOnline = (() => {
     return length(title) + 3 <= titleMax ? title + '（续）' : title
   }
 
+  // Keep the source slide as a scene. Text remains fully editable, while its
+  // coordinates, font sizes, fills, pictures, background and tables stay put.
+  function preserve(deck, options = {}) {
+    const id = options.id || crypto.randomUUID(),
+      warnings = new Set(),
+      pages = deck.slides.map((slide, index) => {
+        const source = slide.onlineLayout
+        if (!source) throw Error('尚未读取原稿版式，请重新导入 PPTX。')
+        for (const warning of source.warnings || []) warnings.add(warning)
+        const page = {
+          kind: 'original',
+          v: (source.fields || []).map(clean),
+          layout: {
+            background: source.background || { color: '#ffffff' },
+            parts: source.parts || [],
+          },
+        }
+        notesOn(page, clean(slide.notes).slice(0, 3000))
+        return page
+      })
+    return {
+      id,
+      theme: 3,
+      pages,
+      assets: { ...(deck.assets || {}) },
+      exportName: String(deck.fileName || '导入的演示稿')
+        .replace(/\.pptx$/i, '')
+        .slice(0, 100),
+      origin: {
+        type: 'pptx',
+        mode: 'preserve',
+        fileName: String(deck.fileName || '导入的演示稿'),
+        originalPages: deck.slides.length,
+        convertedAt: options.now || new Date().toISOString(),
+        placeholders: [],
+        warnings: [...warnings],
+      },
+    }
+  }
+
   function convert(deck, options = {}) {
+    if (
+      (options.mode === 'preserve' || options.mode !== 'theme') &&
+      deck.slides.some((slide) => slide.onlineLayout)
+    )
+      return preserve(deck, options)
     const theme =
       Number.isInteger(options.theme) && themes[options.theme]
         ? options.theme
@@ -314,6 +359,7 @@ const officeOnline = (() => {
         .slice(0, 100),
       origin: {
         type: 'pptx',
+        mode: 'theme',
         fileName: String(deck.fileName || '导入的演示稿'),
         originalPages: deck.slides.length,
         convertedAt: options.now || new Date().toISOString(),
@@ -321,5 +367,5 @@ const officeOnline = (() => {
       },
     }
   }
-  return { convert, chunks, itemMax, titleMax, bodyMax }
+  return { convert, preserve, chunks, itemMax, titleMax, bodyMax }
 })()

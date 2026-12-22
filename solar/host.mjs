@@ -36,6 +36,7 @@ async function body(req, max) {
   return Buffer.concat(parts)
 }
 const validId = (id) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)
+const jsonLimit = 48 * 1024 * 1024
 async function directory(root, ...parts) {
   let path = root
   for (const part of parts) {
@@ -99,7 +100,7 @@ export function installSlides(ctx, settings) {
   )
   tool(
     'ai_ppt_edit',
-    '将用户要求的全部修改作为一个 JSON 数组提交一次。先 ai_ppt_read。页码从1起，按顺序执行。支持 {"op":"set","page":2,"field":0,"text":"标题"}、{"op":"notes","page":2,"text":"讲稿"}、{"op":"add","after":2,"kind":"list","values":["标题","一","二","三"]}、{"op":"layout","page":2,"kind":"cards"}、{"op":"theme","theme":6}、{"op":"move","page":2,"to":3}、{"op":"delete","page":2}、{"op":"finance","group":"main","params":{"R_trips":50}}、{"op":"site","group":"main","params":{"midDemand":600}}。可用 {"op":"analysis","group":"main","after":2} 插入与财务模型联动的敏感性分析。财务数字只能用模型计算，百分比用小数；选址评估参数见 siteFields，更新后联动刷新由该模板生成的页面。从 PPTX 转入的 kind="bullets" 长文页含标题 v[0] 和任意多的正文 v[1..]，labels 给出字段名：set 可逐段改字（text 传空字符串可清空一段）；{"op":"bullets","page":2,"values":["标题","正文一","正文二"]} 可一次重排该页全部文字；也可用 {"op":"add","after":2,"kind":"bullets","values":["标题","正文一","正文二"]} 新增长文页。每段正文最多 300 字，整页最多 24 段。重要更改等待用户在编辑器确认。不要直接写文件。',
+    '将用户要求的全部修改作为一个 JSON 数组提交一次。先 ai_ppt_read。页码从1起，按顺序执行。支持 {"op":"set","page":2,"field":0,"text":"标题"}、{"op":"notes","page":2,"text":"讲稿"}、{"op":"add","after":2,"kind":"list","values":["标题","一","二","三"]}、{"op":"layout","page":2,"kind":"cards"}、{"op":"theme","theme":6}、{"op":"move","page":2,"to":3}、{"op":"delete","page":2}、{"op":"finance","group":"main","params":{"R_trips":50}}、{"op":"site","group":"main","params":{"midDemand":600}}。可用 {"op":"analysis","group":"main","after":2} 插入与财务模型联动的敏感性分析。财务数字只能用模型计算，百分比用小数；选址评估参数见 siteFields，更新后联动刷新由该模板生成的页面。从 PPTX 按在线风格转入的 kind="bullets" 长文页含标题 v[0] 和任意多的正文 v[1..]，labels 给出字段名：set 可逐段改字（text 传空字符串可清空一段）；{"op":"bullets","page":2,"values":["标题","正文一","正文二"]} 可一次重排该页全部文字；也可用 {"op":"add","after":2,"kind":"bullets","values":["标题","正文一","正文二"]} 新增长文页。每段正文最多 300 字，整页最多 24 段。从 PPTX 保留原版式转入的 kind="original" 页在原位置保留背景、色块、图片、字号、颜色与表格，v 是页面全部可编辑文字，labels 标明“标题/文字 N”；用 {"op":"set","page":2,"field":1,"text":"新的原文替换"} 原位改字，不要更换这些页的版式或删除原有字段。original 页不支持 add 或 layout，新页仍可用 list/cards/steps/bullets。重要更改等待用户在编辑器确认。不要直接写文件。',
     {
       revision: { type: 'string' },
       operations: { type: 'string', description: 'JSON 数组字符串' },
@@ -182,7 +183,7 @@ export function installSlides(ctx, settings) {
         await writeFile(join(dir, name), bytes, { flag: 'wx' })
         return reply(res, { name })
       }
-      const a = JSON.parse((await body(req, 5 * 1024 * 1024)).toString('utf8'))
+      const a = JSON.parse((await body(req, jsonLimit)).toString('utf8'))
       if (part === 'sync') {
         check(validId(a.client) && typeof a.session === 'string')
         const now = Date.now()
@@ -215,10 +216,12 @@ export function installSlides(ctx, settings) {
           try {
             const path = join(dir, entry.name, 'draft.json')
             const info = await lstat(path)
-            if (info.isFile() && info.size <= 6000000) {
+            if (info.isFile() && info.size <= jsonLimit) {
               const draft = JSON.parse(await readFile(path, 'utf8'))
               if (draft.id === entry.name)
-                titles[entry.name] = String(draft.pages[0].v[0]).slice(0, 60)
+                titles[entry.name] = String(
+                  draft.pages[0].v[0] || draft.exportName || '未命名',
+                ).slice(0, 60)
             }
           } catch {
             /* An incomplete draft must not block the directory listing. */
@@ -255,7 +258,7 @@ export function installSlides(ctx, settings) {
         check(/^(\d{13}|draft)\.json$/.test(a.file))
         const path = join(dir, a.file)
         const info = await lstat(path)
-        check(info.isFile() && info.size <= 6000000)
+        check(info.isFile() && info.size <= jsonLimit)
         return reply(res, JSON.parse(await readFile(path, 'utf8')))
       }
       reply(res, {}, 404)

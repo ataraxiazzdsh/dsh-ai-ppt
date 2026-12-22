@@ -989,6 +989,66 @@ dialog.showing {
   overflow: visible;
 }
 
+/* Online drafts converted from PPTX with their original page geometry. */
+.nativeRect,
+.nativeImage,
+.nativeTable,
+.nativeTextBox {
+  position: absolute;
+}
+.nativeImage {
+  display: block;
+  object-fit: fill;
+}
+.nativeTextBox {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.nativeField {
+  position: relative;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+  font-family: 'Microsoft YaHei', sans-serif;
+}
+.nativeField[data-key] {
+  cursor: text;
+}
+.nativeField[data-key]:hover {
+  outline: 1.5px dashed #fa7246;
+  outline-offset: 2px;
+}
+.nativeField[data-bullet] {
+  padding-left: 1.2em;
+}
+.nativeField[data-bullet]:before {
+  content: attr(data-bullet);
+  position: absolute;
+  left: 0.12em;
+  top: 0;
+  color: inherit;
+}
+.nativeField:has(.inline) {
+  overflow: visible;
+}
+.nativeTable {
+  border-collapse: collapse;
+  table-layout: fixed;
+  overflow: hidden;
+}
+.nativeTable td {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.nativeTable .nativeField {
+  width: 100%;
+}
+
 .dropZone {
   position: relative;
   display: flex;

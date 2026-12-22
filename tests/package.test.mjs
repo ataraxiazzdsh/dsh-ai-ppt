@@ -44,6 +44,8 @@ test('编辑器清单和编辑器静态文件', async (t) => {
   assert.ok(!html.includes('site.js'))
   assert.match(tools.get('ai_ppt_edit').description, /kind="bullets"/)
   assert.match(tools.get('ai_ppt_edit').description, /最多 300 字/)
+  assert.match(tools.get('ai_ppt_edit').description, /kind="original"/)
+  assert.match(tools.get('ai_ppt_edit').description, /原位改字/)
   for (const [, name] of html.matchAll(
     /(?:href|src)="([\w.-]+\.(?:js|css)(?:\?[^"]*)?)"/g,
   )) {

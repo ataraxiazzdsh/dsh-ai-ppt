@@ -85,7 +85,7 @@ function edit(d) {
       '添加页面',
       `<div class="choices">${Object.keys(layouts)
         .slice(1)
-        .filter((k) => k !== 'bullets')
+        .filter((k) => !['bullets', 'original'].includes(k))
         .map((k) => {
           const sample =
             presets.flatMap((t) => t.pages).find((p) => p.kind === k) ||
@@ -207,7 +207,7 @@ function edit(d) {
      const half = paired && k > 0 && k < v.length - 1
      const label = pageLabel(kind, k)
      const attrs = `data-field="${k}" maxlength="${fieldMax(kind, k)}" placeholder="请输入${label}"`
-     return `<label class="${half ? 'half' : ''}">${label}${!k || half || kind === 'cover' ? `<input ${attrs} value="${esc(val)}" ${numeric(kind, k) ? 'inputmode="decimal"' : ''}>` : `<textarea rows="${kind === 'bullets' ? '4' : '3'}" ${attrs}>${esc(val)}</textarea>`}</label>`
+     return `<label class="${half ? 'half' : ''}">${label}${!k || half || kind === 'cover' ? `<input ${attrs} value="${esc(val)}" ${numeric(kind, k) ? 'inputmode="decimal"' : ''}>` : `<textarea rows="${['bullets', 'original'].includes(kind) ? '4' : '3'}" ${attrs}>${esc(val)}</textarea>`}</label>`
    })
    .join('')}</div>
  ${kind === 'chart' ? '<small>数据仅支持非负数字，单位请写在标题中。</small>' : ''}
@@ -353,6 +353,7 @@ function edit(d) {
             name: $('#saveForm input').value,
             theme: d.theme,
             pages: structuredClone(d.pages),
+            assets: structuredClone(d.assets),
             modelInputs: structuredClone(d.modelInputs),
             extraInputs: structuredClone(d.extraInputs),
           },
@@ -437,7 +438,7 @@ async function rewrite(d, i, apply) {
   const keys = (
     kind === 'cover'
       ? [0, 1]
-      : kind === 'bullets'
+      : ['bullets', 'original'].includes(kind)
         ? v.map((_, k) => k)
         : standard.includes(kind)
           ? [1, 2, 3]
@@ -470,7 +471,7 @@ async function rewrite(d, i, apply) {
         keys
           .map(
             (k, j) =>
-              `<label>原文 · ${esc(v[k])}<textarea rows="${kind === 'bullets' ? '3' : '2'}" maxlength="${fieldMax(kind, k)}">${esc(cleanCopy(rows[j], fieldMax(kind, k), kind === 'bullets' && k ? fieldMax(kind, k) : 55))}</textarea></label>`,
+              `<label>原文 · ${esc(v[k])}<textarea rows="${['bullets', 'original'].includes(kind) ? '3' : '2'}" maxlength="${fieldMax(kind, k)}">${esc(cleanCopy(rows[j], fieldMax(kind, k), kind === 'original' || (kind === 'bullets' && k) ? fieldMax(kind, k) : 55))}</textarea></label>`,
           )
           .join('') + '<button class="primary" id="apply">应用改写</button>'
       output.querySelector('#apply').onclick = () => {

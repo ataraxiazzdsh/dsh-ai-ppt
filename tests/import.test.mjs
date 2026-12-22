@@ -5,7 +5,15 @@ import vm from 'node:vm'
 
 const solar = new URL('../solar/', import.meta.url)
 function load(files, expose) {
-  const context = vm.createContext({ structuredClone, console })
+  const context = vm.createContext({
+    structuredClone,
+    console,
+    esc: (value) =>
+      String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('"', '&quot;'),
+  })
   for (const file of files)
     vm.runInContext(readFileSync(new URL(file, solar), 'utf8'), context, {
       filename: file,
@@ -232,5 +240,214 @@ test('AI 可逐段修改、一次重排或新增长文页，原稿保持不变',
   assert.throws(
     () => actions.propose(source, 1, [{ op: 'bullets', page: 1, values: ['不能重排封面'] }]),
     /仅导入的长文页/,
+  )
+})
+
+test('保留原版式转换：背景、形状、字体、图片与表格进入在线稿', () => {
+  const context = load(
+    ['layouts.js', 'convert.js'],
+    'globalThis.api = { officeOnline, slide };',
+  )
+  const { officeOnline, slide } = context.api
+  const fields = ['原稿标题', '表格中的说明', '页脚备注']
+  const model = {
+    background: { color: '#ffffff', asset: 'a1' },
+    fields,
+    warnings: [],
+    parts: [
+      { type: 'image', asset: 'a1', x: 0, y: 0, w: 1000, h: 562.5 },
+      {
+        type: 'rect',
+        x: 48,
+        y: 92,
+        w: 70,
+        h: 4,
+        fill: { color: '#c00000', opacity: 1 },
+      },
+      {
+        type: 'textbox',
+        x: 46,
+        y: 35,
+        w: 910,
+        h: 50,
+        anchor: 't',
+        padding: { left: 0, top: 0, right: 0, bottom: 0 },
+        fill: null,
+        items: [
+          {
+            key: 0,
+            size: 30.03,
+            pt: 28.83,
+            bold: true,
+            italic: false,
+            color: '#1d1d1a',
+            align: 'left',
+            font: 'Microsoft YaHei',
+            bullet: null,
+          },
+        ],
+      },
+      {
+        type: 'table',
+        x: 70,
+        y: 148,
+        w: 860,
+        h: 82,
+        colWidths: [180, 340, 340],
+        rowHeights: [82],
+        rows: [
+          [
+            {
+              fill: { color: '#f3f5f7', opacity: 1 },
+              border: '#d9dde2',
+              borderWidth: 0.1,
+              padding: 6.75,
+              anchor: 'ctr',
+              items: [
+                {
+                  key: 1,
+                  size: 17.7,
+                  pt: 17,
+                  bold: false,
+                  italic: false,
+                  color: '#1d1d1a',
+                  align: 'center',
+                  font: 'Microsoft YaHei',
+                },
+              ],
+            },
+          ],
+        ],
+      },
+      {
+        type: 'textbox',
+        x: 48,
+        y: 521,
+        w: 90,
+        h: 24,
+        anchor: 't',
+        padding: { left: 0, top: 0, right: 0, bottom: 0 },
+        items: [
+          {
+            key: null,
+            text: '01 / 01',
+            size: 13.02,
+            pt: 13.02,
+            color: '#60636a',
+          },
+        ],
+      },
+    ],
+  }
+  const source = {
+    fileName: '版式保留测试.pptx',
+    assets: { a1: 'data:image/png;base64,AAAA' },
+    slides: [{ onlineLayout: model, notes: '原有演讲备注', items: [] }],
+  }
+  const deck = officeOnline.convert(source, {
+    mode: 'preserve',
+    id: '55555555-5555-4555-8555-555555555555',
+    now: '2026-12-22T00:00:00.000Z',
+  })
+  assert.equal(deck.pages.length, 1)
+  assert.equal(deck.pages[0].kind, 'original')
+  assert.deepEqual(Array.from(deck.pages[0].v), fields)
+  assert.equal(deck.pages[0].notes, '原有演讲备注')
+  assert.equal(deck.origin.mode, 'preserve')
+  assert.equal(deck.origin.originalPages, 1)
+  assert.equal(deck.assets.a1, 'data:image/png;base64,AAAA')
+  assert.deepEqual(deck.pages[0].layout.parts, model.parts)
+  const html = slide(deck, 0, true)
+  assert.match(html, /class="slide nativeSlide"/)
+  assert.match(html, /class="nativeImage"/)
+  assert.match(html, /background:#c00000/)
+  assert.match(html, /font-size:3\.003cqw/)
+  assert.match(html, /font-weight:700/)
+  assert.match(html, /data-key="0"/)
+  assert.match(html, /data-key="1"/)
+  assert.match(html, /<table class="nativeTable"/)
+  assert.match(html, /<tr style="height:8\.2cqw">/)
+  assert.match(html, /padding:0\.675cqw/)
+  assert.ok(!html.includes('padding:6.75cqw'), '单元格内边距与页面单位保持同一尺度')
+  assert.match(html, /01 \/ 01/)
+  assert.ok(!html.includes('data-key="2"'), '自动页码保留为静态文字')
+  assert.match(html, /原稿标题/)
+})
+
+test('保真在线稿可由 AI 原位改写，样式结构保持不变', () => {
+  const context = load(
+    ['layouts.js', 'finance-model.js', 'finance.js', 'actions.js'],
+    'globalThis.api = solarActions;',
+  )
+  const actions = context.api
+  const source = {
+    id: '66666666-6666-4666-8666-666666666666',
+    theme: 3,
+    assets: { a1: 'data:image/png;base64,AAAA' },
+    pages: [
+      {
+        kind: 'original',
+        v: ['原标题', '第一段正文', '第二段正文'],
+        layout: {
+          background: { color: '#ffffff', asset: 'a1' },
+          parts: [
+            {
+              type: 'textbox',
+              x: 46,
+              y: 35,
+              w: 910,
+              h: 50,
+              items: [{ key: 0, size: 30, bold: true, color: '#1d1d1a' }],
+            },
+            {
+              type: 'textbox',
+              x: 72,
+              y: 160,
+              w: 850,
+              h: 160,
+              items: [
+                { key: 1, size: 21, color: '#1d1d1a' },
+                { key: 2, size: 21, color: '#1d1d1a' },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  }
+  const before = structuredClone(source.pages[0].layout)
+  const view = actions.describe(source, 0)
+  assert.equal(view.pages[0].kind, 'original')
+  assert.deepEqual(Array.from(view.pages[0].labels), ['标题', '文字 2', '文字 3'])
+  const plan = actions.propose(source, 0, [
+    { op: 'set', page: 1, field: 0, text: 'AI 改写后的标题' },
+    { op: 'set', page: 1, field: 2, text: '' },
+  ])
+  assert.deepEqual(Array.from(plan.deck.pages[0].v), [
+    'AI 改写后的标题',
+    '第一段正文',
+    '',
+  ])
+  assert.deepEqual(plan.deck.pages[0].layout, before)
+  assert.deepEqual(plan.deck.assets, source.assets)
+  assert.equal(source.pages[0].v[0], '原标题', '提案不修改原稿引用')
+  assert.throws(
+    () =>
+      actions.propose(source, 0, [
+        {
+          op: 'add',
+          after: 1,
+          kind: 'original',
+          values: ['不能凭空新增没有版式的原版页'],
+        },
+      ]),
+    /指令不符合/,
+  )
+  assert.throws(
+    () =>
+      actions.propose(source, 0, [
+        { op: 'layout', page: 1, kind: 'cards' },
+      ]),
+    /指令不符合/,
   )
 })
