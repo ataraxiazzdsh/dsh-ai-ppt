@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { createServer, request } from 'node:http'
 import { apply } from '../index.js'
 const pkg = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url)),
@@ -32,7 +32,17 @@ test('编辑器清单和编辑器静态文件', async (t) => {
     [...tools.keys()],
     ['ai_ppt_read', 'ai_ppt_edit', 'ai_ppt_reply'],
   )
-  const server = createServer(route.handler)
+  assert.equal(route.auth, 'required')
+  const server = createServer((req, res) =>
+    route.handler(
+      req,
+      res,
+      req.headers.host === 'ppt.example.test' &&
+        !req.headers['x-test-anonymous']
+        ? { id: 'owner' }
+        : undefined,
+    ),
+  )
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
   t.after(() => server.close())
   const base =
@@ -64,6 +74,58 @@ test('编辑器清单和编辑器静态文件', async (t) => {
     ).status,
     403,
   )
+  const remote = await new Promise((resolve, reject) => {
+    const req = request(
+      base + 'index.html',
+      {
+        headers: {
+          Host: 'ppt.example.test',
+          Origin: 'https://ppt.example.test',
+          'X-Forwarded-For': '203.0.113.8',
+          'Sec-Fetch-Site': 'same-origin',
+        },
+      },
+      (res) => {
+        const chunks = []
+        res.on('data', (chunk) => chunks.push(chunk))
+        res.on('end', () =>
+          resolve({
+            status: res.statusCode,
+            body: Buffer.concat(chunks).toString('utf8'),
+          }),
+        )
+      },
+    )
+    req.on('error', reject)
+    req.end()
+  })
+  assert.equal(remote.status, 200)
+  assert.ok(remote.body.includes('bridge.js'))
+  for (const headers of [
+    {
+      Host: 'ppt.example.test',
+      Origin: 'https://evil.example',
+    },
+    {
+      Host: 'ppt.example.test',
+      'Sec-Fetch-Site': 'cross-site',
+    },
+    {
+      Host: 'ppt.example.test',
+      Origin: 'https://ppt.example.test',
+      'X-Test-Anonymous': '1',
+    },
+  ]) {
+    const blocked = await new Promise((resolve, reject) => {
+      const req = request(base + 'index.html', { headers }, (res) => {
+        res.resume()
+        res.on('end', () => resolve(res.statusCode))
+      })
+      req.on('error', reject)
+      req.end()
+    })
+    assert.equal(blocked, 403)
+  }
   const noDeck = await tools
     .get('ai_ppt_read')
     .execute({}, { agent: { session: { id: 'isolated' } } })

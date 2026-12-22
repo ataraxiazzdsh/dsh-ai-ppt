@@ -32,7 +32,8 @@ export function apply(ctx, config = {}) {
       ctx.webServer.register({
         kind: 'prefix',
         path: channel,
-        async handler(req, res) {
+        auth: 'required',
+        async handler(req, res, peer) {
           const json = (data, status = 200) => {
             res.writeHead(status, {
               'content-type': 'application/json;charset=utf-8',
@@ -41,12 +42,19 @@ export function apply(ctx, config = {}) {
           }
           try {
             const host = req.headers.host
-            if (
-              !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
+            // Personal Web deployments may arrive through a reverse proxy
+            // with a public Host. Only trust that path after DSH has admitted
+            // an authenticated peer. Requests reaching this handler without
+            // one still have to satisfy the original loopback fence.
+            const local =
+              ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
                 req.socket.remoteAddress,
-              ) ||
-              !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host) ||
-              req.headers['x-forwarded-for'] ||
+              ) &&
+              /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host || '') &&
+              !req.headers['x-forwarded-for']
+            if (
+              !host ||
+              !(peer || local) ||
               req.headers['sec-fetch-site'] === 'cross-site' ||
               (req.headers.origin && new URL(req.headers.origin).host !== host)
             )
