@@ -75,6 +75,10 @@ test('编辑器清单和编辑器静态文件', async (t) => {
   }
   const standalone = await fetch(base + 'payback-calculator.html')
   assert.ok(standalone.ok)
+  assert.match(
+    standalone.headers.get('content-security-policy') || '',
+    /script-src 'self' 'sha256-[^']+'/,
+  )
   const standaloneHtml = await standalone.text()
   assert.match(standaloneHtml, /id="payback-core"/)
   assert.match(standaloneHtml, /id="payback-ui"/)

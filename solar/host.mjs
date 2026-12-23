@@ -1,7 +1,7 @@
 // Loaded by the AI PPT, behind its loopback and same-origin guard.
 import { readFile, writeFile, mkdir, readdir, lstat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { rename } from 'node:fs/promises'
 const safeName = (s) => String(s || '演示').replace(/[^\p{L}\p{N}_-]/gu, '_')
 async function writeJsonAtomic(path, data) {
@@ -153,6 +153,16 @@ export function installSlides(ctx, settings) {
     try {
       if (req.method === 'GET' && assets.has(part)) {
         const content = await readFile(new URL('./' + part, import.meta.url))
+        const inlineScripts =
+          part === 'payback-calculator.html'
+            ? [...content.toString('utf8').matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(
+                (match) =>
+                  `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
+              )
+            : []
+        const scriptPolicy = inlineScripts.length
+          ? `script-src 'self' ${inlineScripts.join(' ')}; `
+          : ''
         const mime = part.endsWith('.html')
           ? 'text/html'
           : part.endsWith('.css')
@@ -163,7 +173,9 @@ export function installSlides(ctx, settings) {
           'Cache-Control': 'no-store',
           'X-Content-Type-Options': 'nosniff',
           'Content-Security-Policy':
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'",
+            "default-src 'self'; " +
+            scriptPolicy +
+            "style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'",
         })
         res.end(content)
         return
