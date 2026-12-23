@@ -19,7 +19,7 @@ const paybackTool = (() => {
     const frame = document.createElement('iframe')
     frame.className = 'pbFrame'
     frame.title = '充电场站静态回收期快速计算工具'
-    frame.src = 'payback-calculator.html?v=1.8.1'
+    frame.src = 'payback-calculator.html?v=1.8.2'
     frame.loading = 'eager'
     activeFrame = frame
     container.replaceChildren(frame)

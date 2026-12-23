@@ -1361,8 +1361,8 @@
                   <span class="control"><input type="number" inputmode="decimal" data-key="loadFactor" step="any" min="0" max="1" /><i></i></span>
                 </label>
                 <label class="field wide" data-field="parkingLimit">
-                  <span>车位 / 桩数上限 <small>可选，留空表示不限制</small></span>
-                  <span class="control"><input type="number" inputmode="numeric" data-key="parkingLimit" step="1" min="0" placeholder="不设上限" /><i>辆</i></span>
+                  <span>车位 / 桩数 <small>可接替使用 · 用于校验每日周转能力</small></span>
+                  <span class="control"><input type="number" inputmode="numeric" data-key="parkingLimit" step="1" min="0" placeholder="留空不限制" /><i>个</i></span>
                 </label>
               </div>
             </div>
@@ -1528,7 +1528,7 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
             clean(state.parkingLimit) !== "" &&
             (!integer(state.parkingLimit) || num(state.parkingLimit) < 0)
           )
-            add("power", "parkingLimit", "车位 / 桩数上限必须为不小于 0 的整数；不限制请留空。")
+            add("power", "parkingLimit", "车位 / 桩数必须为不小于 0 的整数；不限制请留空。")
 
           if (
             positive(state.transformerKva) &&
@@ -1769,16 +1769,28 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
           const days = num(state.operatingDays)
           const eta = num(state.efficiency)
           const windowHours = num(state.windowHours)
-          const limitedParking = clean(state.parkingLimit) !== ""
-          const parkingLimit = limitedParking
+          const limitedStalls = clean(state.parkingLimit) !== ""
+          const stallCount = limitedStalls
             ? Math.max(0, Math.floor(num(state.parkingLimit) + EPS))
             : null
+          const loadFactor = num(state.loadFactor)
+          // 车位/桩位可接替使用：按运营窗口内周转次数换算日服务车辆，不直接限制绑定总数。
+          const stallDailyVehiclesExact =
+            limitedStalls &&
+            a.singleChargeHours != null &&
+            a.singleChargeHours > 0
+              ? (stallCount * windowHours * loadFactor) / a.singleChargeHours
+              : null
+          const stallDailyVehicles =
+            stallDailyVehiclesExact == null
+              ? null
+              : Math.max(0, Math.floor(stallDailyVehiclesExact + EPS))
           const nFeasible = Math.max(
             0,
             Math.min(
               a.requiredVehicles,
               b.capacityVehicles,
-              limitedParking ? parkingLimit : a.requiredVehicles,
+              limitedStalls ? stallDailyVehicles : a.requiredVehicles,
             ),
           )
           const netCashAtFeasible =
@@ -1794,12 +1806,13 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
           const singleWindowOk =
             a.singleChargeHours != null &&
             a.singleChargeHours <= windowHours + EPS
-          const parkingOk = !limitedParking || parkingLimit >= a.requiredVehicles
+          const stallsOk =
+            !limitedStalls || stallDailyVehicles >= a.requiredVehicles
           const capacityOk = b.capacityEnough
           const feasible =
             capacityOk &&
             singleWindowOk &&
-            parkingOk &&
+            stallsOk &&
             a.annualNetCashFlow > 0
 
           const bottlenecks = []
@@ -1813,7 +1826,7 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
           }
           if (!singleWindowOk && !bottlenecks.includes("运营窗口"))
             bottlenecks.push("运营窗口")
-          if (!parkingOk) bottlenecks.push("车位/桩数")
+          if (!stallsOk) bottlenecks.push("车位/桩数周转")
 
           const consistencyOk =
             Math.abs(a.requiredVehiclesExact - b.requiredVehiclesExact) <= 1e-6 &&
@@ -1828,10 +1841,12 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
             a,
             b,
             power,
-            parking: {
-              limited: limitedParking,
-              limit: parkingLimit,
-              ok: parkingOk,
+            stalls: {
+              limited: limitedStalls,
+              count: stallCount,
+              dailyVehiclesExact: round(stallDailyVehiclesExact),
+              dailyVehicles: stallDailyVehicles,
+              ok: stallsOk,
             },
             feasibleVehicles: nFeasible,
             dailyKwh: round(feasibleDailyKwh),
@@ -2050,9 +2065,12 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
           const statusText = report.feasible
             ? `满足 ${fmt(report.targetYears, 2)} 年目标`
             : `不满足 ${fmt(report.targetYears, 2)} 年目标`
+          const stallDetail = report.stalls.limited
+            ? `，${report.stalls.count} 个车位按接替使用可日周转 <b>${report.stalls.dailyVehicles} 辆</b>`
+            : ""
           const detail = report.feasible
-            ? `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量可支持 <b>${report.b.capacityVehicles} 辆</b>，最终配置 <b>${report.feasibleVehicles} 辆</b>即可满足目标回收期。`
-            : `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量最多支持 <b>${report.b.capacityVehicles} 辆</b>，最终可行 <b>${report.feasibleVehicles} 辆</b>；瓶颈为 <b>${esc(report.bottleneckText)}</b>。`
+            ? `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量可支持 <b>${report.b.capacityVehicles} 辆</b>${stallDetail}，最终配置 <b>${report.feasibleVehicles} 辆</b>即可满足目标回收期。`
+            : `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量最多支持 <b>${report.b.capacityVehicles} 辆</b>${stallDetail}，最终可行 <b>${report.feasibleVehicles} 辆</b>；瓶颈为 <b>${esc(report.bottleneckText)}</b>。`
           conclusion.innerHTML = `<div class="conclusionCard">
             <div class="conclusionMain${statusClass}">
               <div class="conclusionLead">
@@ -2077,7 +2095,11 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
               <div class="kpi"><small>回收期约束车数</small><b>${report.a.requiredVehicles}<i>辆</i></b><span>理论 ${fmt(report.a.requiredVehiclesExact, 2)} 辆</span></div>
               <div class="kpi"><small>容量约束车数</small><b>${report.b.capacityVehicles}<i>辆</i></b><span>理论 ${fmt(report.b.capacityVehiclesExact, 2)} 辆</span></div>
               <div class="kpi"><small>可用功率 P_可用</small><b>${fmt(report.power.availablePowerKw, 0)}<i>kW</i></b><span>受${report.power.powerLimiterLabel}限制</span></div>
-              <div class="kpi"><small>容量下最大年电量</small><b>${wanKwh(report.b.maxAnnualKwh, 1)}<i>万度</i></b><span>${fmt(report.b.maxDailyKwh, 0)} 度/日</span></div>
+              ${
+                report.stalls.limited
+                  ? `<div class="kpi"><small>车位 / 桩日周转</small><b>${report.stalls.dailyVehicles}<i>辆/日</i></b><span>${report.stalls.count} 个 × 接替使用</span></div>`
+                  : `<div class="kpi"><small>容量下最大年电量</small><b>${wanKwh(report.b.maxAnnualKwh, 1)}<i>万度</i></b><span>${fmt(report.b.maxDailyKwh, 0)} 度/日</span></div>`
+              }
             </div>
           </div>`
         }
@@ -2154,7 +2176,10 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
               : null
           const noticeClass = report.feasible ? "" : report.capacityOk ? " warn" : " bad"
           let noticeTitle = `满足 ${fmt(report.targetYears, 2)} 年静态回收目标`
-          let noticeText = `目标需求 ${a.requiredVehicles} 辆，容量允许 ${b.capacityVehicles} 辆。按 ${report.feasibleVehicles} 辆测算，年净现金流 ${fmt(report.annualNetCashFlow, 2)} 万元，实际回收期 ${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}。`
+          const stallSummary = report.stalls.limited
+            ? `，${report.stalls.count} 个车位按接替使用可日周转 ${report.stalls.dailyVehicles} 辆`
+            : ""
+          let noticeText = `目标需求 ${a.requiredVehicles} 辆，容量允许 ${b.capacityVehicles} 辆${stallSummary}。按 ${report.feasibleVehicles} 辆测算，年净现金流 ${fmt(report.annualNetCashFlow, 2)} 万元，实际回收期 ${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}。`
           if (!report.feasible) {
             noticeTitle = `按 ${fmt(report.targetYears, 2)} 年回收期不可行`
             const parts = []
@@ -2166,9 +2191,9 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
               parts.push(
                 `单车每天需要 ${fmt(report.singleChargeHours, 2)} 小时充电，超过 ${fmt(num(state.windowHours), 2)} 小时运营窗口，应提高单车功率或调整 q / H。`,
               )
-            if (!report.parking.ok)
+            if (!report.stalls.ok)
               parts.push(
-                `车位 / 桩数上限仅 ${report.parking.limit} 辆，低于目标需求 ${a.requiredVehicles} 辆。`,
+                `${report.stalls.count} 个车位按接替使用计算，日周转能力为 ${fmt(report.stalls.dailyVehiclesExact, 2)} 辆、向下取整 ${report.stalls.dailyVehicles} 辆，低于目标需求 ${a.requiredVehicles} 辆。车位数不直接限制绑定车辆数；需提高单车功率、延长窗口、提高负荷率或增加车位。`,
               )
             if (report.actualPaybackYears == null)
               parts.push("按可行车辆数计算，年净现金流 ≤ 0，永远无法回收。")
@@ -2192,6 +2217,11 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
                 <div><small>现有容量最大车辆</small><b>${b.capacityVehicles} 辆</b><span>实际回收期 ${b.paybackAtCapacity == null ? "永远无法回收" : `${fmt(b.paybackAtCapacity, 2)} 年`}</span></div>
                 <div><small>日均电量缺口</small><b>${fmt(dailyGap, 0)} 度/日</b><span>盈亏 ${fmt(b.breakEvenDailyKwh, 0)}，容量 ${fmt(b.maxDailyKwh, 0)}</span></div>
               </div>
+              ${
+                report.stalls.limited
+                  ? `<div class="assumptionBox"><b>车位 / 桩数周转：</b>${report.stalls.count} 个车位按接替使用，${fmt(num(state.windowHours), 2)} 小时窗口 × k=${fixed(num(state.loadFactor), 2)} ÷ 单车 ${fmt(report.singleChargeHours, 2)} 小时，日周转 ${fmt(report.stalls.dailyVehiclesExact, 2)} 辆，向下取整 <b>${report.stalls.dailyVehicles} 辆/日</b>。该数量只限制每日可服务车辆数，不直接等于可绑定车辆总数。</div>`
+                  : ""
+              }
             </article>
           </section>`
         }
@@ -2203,15 +2233,15 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
             1,
             a.requiredVehicles,
             b.capacityVehicles,
-            report.parking.limited ? report.parking.limit : 0,
+            report.stalls.limited ? report.stalls.dailyVehicles : 0,
           )
           const vehicleRows = [
             ["目标回收需求", a.requiredVehicles, "", `向上取整 ${a.requiredVehicles} 辆`],
             ["容量允许最大", b.capacityVehicles, b.capacityVehicles < a.requiredVehicles ? "bad" : "", `向下取整 ${b.capacityVehicles} 辆`],
-            ...(report.parking.limited
-              ? [["车位 / 桩数上限", report.parking.limit, report.parking.limit < a.requiredVehicles ? "warn" : "", `输入上限 ${report.parking.limit} 辆`]]
+            ...(report.stalls.limited
+              ? [["车位 / 桩日周转", report.stalls.dailyVehicles, report.stalls.dailyVehicles < a.requiredVehicles ? "warn" : "", `${report.stalls.count} 个接替使用`]]
               : []),
-            ["最终可行车辆", report.feasibleVehicles, report.feasibleVehicles < a.requiredVehicles ? "bad" : "", `min(需求, 容量${report.parking.limited ? ", 车位" : ""})`],
+            ["最终可行车辆", report.feasibleVehicles, report.feasibleVehicles < a.requiredVehicles ? "bad" : "", `min(需求, 容量${report.stalls.limited ? ", 席位周转" : ""})`],
           ]
           const windowHours = num(state.windowHours)
           const tMax = Math.max(
@@ -2310,11 +2340,15 @@ P需 = Q盈亏 / (D×H×η×k)</code></div>
           const a = report.a
           const b = report.b
           const p = report.power
+          const stallText = report.stalls.limited
+            ? `${report.stalls.count} 个车位按接替使用，日周转 ${fmt(report.stalls.dailyVehiclesExact, 2)} 辆，向下取整 ${report.stalls.dailyVehicles} 辆/日`
+            : "不限制"
           return [
             "【充电场站静态回收期快速计算】",
             `投资 I=${fmt(a.investment, 2)} 万元；年固定成本 C=${fmt(a.annualCost, 2)} 万元/年；目标回收期 T=${fmt(report.targetYears, 2)} 年；年化固定成本 A=${fmt(a.annualizedFixedCost, 2)} 万元/年。`,
             `运营口径：服务费 p=${fixed(num(state.serviceFee), 3)} 元/度，每车每天 q=${fmt(num(state.dailyKwh), 0)} 度，D=${fmt(num(state.operatingDays), 0)} 天/年，变动成本 c_var=${fixed(num(state.variableCost), 3)} 元/度。`,
             `电力参数：S=${fmt(num(state.transformerKva), 0)} kVA，cosφ=${fixed(num(state.powerFactor), 2)}，高压接入=${fmt(p.highVoltageKva, 0)} kVA，桩总功率=${fmt(p.pileLimitKw, 0)} kW，单车功率=${fmt(num(state.singlePowerKw), 0)} kW，η=${fixed(num(state.efficiency), 2)}，H=${fmt(num(state.windowHours), 2)} 小时/天，k=${fixed(num(state.loadFactor), 2)}；P_可用=${fmt(p.availablePowerKw, 2)} kW。`,
+            `车位 / 桩数：${stallText}；车位数不直接等于绑定车辆数。`,
             `综合结论：${report.feasible ? `满足 ${fmt(report.targetYears, 2)} 年目标` : `不满足 ${fmt(report.targetYears, 2)} 年目标`}；目标需求 ${a.requiredVehicles} 辆，容量允许 ${b.capacityVehicles} 辆，最终可行 ${report.feasibleVehicles} 辆；瓶颈=${report.bottleneckText}。`,
             `按可行车辆数：每天总充电量 ${fmt(report.dailyKwh, 0)} 度，年充电量 ${wanKwh(report.annualKwh, 2)} 万度，每车充电时长 ${fmt(report.singleChargeHours, 2)} 小时/天，全站等效满功率时长 ${fmt(report.stationFullLoadHours, 2)} 小时/天，年净现金流 ${fmt(report.annualNetCashFlow, 2)} 万元，实际静态回收期 ${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}。`,
             `算法 A：需求车辆 ${fmt(a.requiredVehiclesExact, 2)} 辆，向上取整 ${a.requiredVehicles} 辆；按需求车辆计算每天 ${fmt(a.dailyTotalKwh, 0)} 度、全站 ${fmt(a.stationFullLoadHours, 2)} 小时/天、实际回收期 ${a.actualPaybackYears == null ? "永远无法回收" : `${fmt(a.actualPaybackYears, 2)} 年`}。`,

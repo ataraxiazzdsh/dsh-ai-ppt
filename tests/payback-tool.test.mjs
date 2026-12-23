@@ -144,7 +144,7 @@ test('单车充电功率不足时识别运营窗口瓶颈', () => {
   assert.match(r.bottleneckText, /运营窗口/)
 })
 
-test('车位或桩数上限可以单独成为瓶颈', () => {
+test('车位按接替使用换算日周转能力，不直接等于可绑定车辆数', () => {
   const r = E.analyze({
     ...fresh(),
     transformerKva: 2000,
@@ -152,12 +152,37 @@ test('车位或桩数上限可以单独成为瓶颈', () => {
     pilePowerKw: 1800,
     parkingLimit: 20,
   })
-  assert.equal(r.parking.limited, true)
-  assert.equal(r.parking.ok, false)
+  assert.equal(r.stalls.limited, true)
+  assert.equal(r.stalls.count, 20)
+  closeTo(r.stalls.dailyVehiclesExact, 26.496, 1e-6)
+  assert.equal(r.stalls.dailyVehicles, 26)
+  assert.equal(r.stalls.ok, false)
   assert.equal(r.feasible, false)
-  assert.equal(r.feasibleVehicles, 20)
-  assert.match(r.bottleneckText, /车位\/桩数/)
-  closeTo(r.actualPaybackYears, 600 / (20 * 3.96 - 40), 1e-6)
+  assert.equal(r.feasibleVehicles, 26)
+  assert.match(r.bottleneckText, /车位\/桩数周转/)
+  closeTo(r.actualPaybackYears, 600 / (26 * 3.96 - 40), 1e-6)
+})
+
+test('6 个车位可通过高频周转服务超过 6 辆车', () => {
+  const r = E.analyze({
+    ...fresh(),
+    transformerKva: 2000,
+    highVoltageKva: 2000,
+    pilePowerKw: 1800,
+    dailyKwh: 120,
+    singlePowerKw: 120,
+    windowHours: 24,
+    loadFactor: 1,
+    parkingLimit: 6,
+  })
+  closeTo(r.singleChargeHours, 1.086957, 1e-6)
+  closeTo(r.stalls.dailyVehiclesExact, 132.479942, 1e-6)
+  assert.equal(r.stalls.dailyVehicles, 132)
+  assert.equal(r.stalls.ok, true)
+  assert.equal(r.b.capacityEnough, true)
+  assert.equal(r.feasible, true)
+  assert.equal(r.a.requiredVehicles, 118)
+  assert.equal(r.feasibleVehicles, 118)
 })
 
 test('q 小于 400 时按实际补电量计算收入和电量', () => {
