@@ -55,6 +55,8 @@ test('编辑器清单和编辑器静态文件', async (t) => {
   assert.ok(html.includes('investment-tool.js'))
   assert.ok(html.includes('quick-tool.css'))
   assert.ok(html.includes('quick-tool.js'))
+  assert.ok(html.includes('payback-tool.css'))
+  assert.ok(html.includes('payback-tool.js'))
   assert.ok(html.includes('workbench.js'))
   assert.ok(html.includes('workbench.css'))
   assert.ok(html.includes('user-fixed-templates.js'))
@@ -71,6 +73,11 @@ test('编辑器清单和编辑器静态文件', async (t) => {
     assert.ok(res.ok, name)
     assert.ok((await res.arrayBuffer()).byteLength > 0, name)
   }
+  const standalone = await fetch(base + 'payback-calculator.html')
+  assert.ok(standalone.ok)
+  const standaloneHtml = await standalone.text()
+  assert.match(standaloneHtml, /id="payback-core"/)
+  assert.match(standaloneHtml, /id="payback-ui"/)
   for (const f of ['settings.json', 'host.mjs', 'package.json'])
     assert.ok(!(await fetch(base + f)).ok)
   assert.equal(

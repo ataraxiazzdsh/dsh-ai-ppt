@@ -1,0 +1,2420 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>充电场站静态回收期快速计算工具</title>
+    <style>
+      :root {
+        --navy: #0b263f;
+        --ink: #172b40;
+        --muted: #687b8e;
+        --line: #dce6ef;
+        --soft: #f2f6fa;
+        --teal: #0c958c;
+        --teal-dark: #08766f;
+        --blue: #2469d3;
+        --amber: #d88c26;
+        --red: #bd4b46;
+        --red-soft: #fff3f2;
+        --green: #18775a;
+        --green-soft: #eff9f6;
+        --shadow: 0 14px 38px #17375412;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 78% 0, #d9eff8 0, transparent 31%),
+          linear-gradient(#edf4fb, #f8fafc 680px);
+        font-family:
+          "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC",
+          system-ui, sans-serif;
+        font-size: 13px;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .page {
+        width: min(1440px, calc(100% - 48px));
+        margin: 0 auto;
+        padding: 18px 0 54px;
+      }
+      .topNote {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        padding: 8px 14px;
+        border: 1px solid #d3e4ee;
+        border-radius: 10px;
+        color: #526e83;
+        background: #ffffffb8;
+        font-size: 11px;
+        line-height: 1.55;
+        text-align: center;
+      }
+      .topNote svg,
+      .hero svg,
+      .fieldError svg,
+      .notice svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 24px;
+        min-height: 180px;
+        padding: 29px 32px 34px;
+        border-radius: 23px;
+        color: white;
+        background:
+          radial-gradient(circle at 84% 13%, #39c8be38 0 9%, transparent 27%),
+          radial-gradient(circle at 90% 8%, transparent 0 19%, #ffffff12 20% 21%, transparent 22%),
+          linear-gradient(116deg, #091f36 0%, #103d59 59%, #0c6773 100%);
+        box-shadow: 0 18px 42px #102e4929;
+      }
+      .hero:after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        right: -85px;
+        bottom: -196px;
+        width: 330px;
+        height: 330px;
+        border: 1px solid #ffffff1c;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 34px #ffffff09,
+          0 0 0 76px #ffffff07;
+      }
+      .heroCopy {
+        max-width: 830px;
+      }
+      .heroCopy > small {
+        display: block;
+        margin-bottom: 8px;
+        color: #74e2d7;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 1.7px;
+      }
+      .hero h1 {
+        margin: 0;
+        color: white;
+        font-size: clamp(27px, 3vw, 38px);
+        font-weight: 760;
+        letter-spacing: -0.7px;
+        line-height: 1.16;
+      }
+      .hero p {
+        max-width: 800px;
+        margin: 10px 0 0;
+        color: #c6dae8;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .heroActions {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 7px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 37px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .btn.ghost {
+        color: #d7e8f3;
+        border: 1px solid #ffffff2b;
+        background: #ffffff0d;
+      }
+      .btn.ghost:hover {
+        color: white;
+        background: #ffffff19;
+      }
+      .btn.light {
+        color: #0e3d55;
+        border-color: transparent;
+        background: #eaf8f7;
+        box-shadow: 0 7px 18px #051a2b33;
+      }
+      .btn.light:hover {
+        background: white;
+        transform: translateY(-1px);
+      }
+      .btn.plain {
+        color: #416075;
+        border: 1px solid #d9e4ec;
+        background: #fff;
+      }
+      .btn.plain:hover {
+        color: #0b756e;
+        border-color: #9fcfca;
+        background: #f1faf9;
+      }
+      .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.48;
+      }
+      .conclusion {
+        margin-top: 18px;
+      }
+      .conclusionCard {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: var(--shadow);
+      }
+      .conclusionMain {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: flex;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 28px;
+        padding: 25px 28px;
+        color: white;
+        background:
+          radial-gradient(circle at 88% 0, #59d6c73d 0 11%, transparent 32%),
+          linear-gradient(120deg, #0a263f, #0e4960 64%, #0b6a72);
+      }
+      .conclusionMain.bad {
+        background:
+          radial-gradient(circle at 88% 0, #f6b66a38 0 11%, transparent 32%),
+          linear-gradient(120deg, #142a42, #294c62 64%, #665435);
+      }
+      .conclusionLead {
+        max-width: 720px;
+      }
+      .conclusionLead small,
+      .panelEyebrow {
+        display: block;
+        margin-bottom: 5px;
+        color: #80ddd5;
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 1.15px;
+      }
+      .statusLine {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 7px;
+      }
+      .statusBadge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 9px;
+        border-radius: 99px;
+        color: #d7fff6;
+        background: #0f806f8f;
+        font-size: 10px;
+        font-weight: 800;
+      }
+      .statusBadge.bad {
+        color: #ffe2ba;
+        background: #9f602f8c;
+      }
+      .bottleneckBadge {
+        padding: 4px 9px;
+        border: 1px solid #ffffff38;
+        border-radius: 99px;
+        color: #d9eaf3;
+        background: #ffffff10;
+        font-size: 10px;
+      }
+      .conclusionLead h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0 0 8px;
+        color: white;
+        font-size: clamp(36px, 4vw, 54px);
+        font-weight: 760;
+        letter-spacing: -1.7px;
+        line-height: 1;
+      }
+      .conclusionLead h2 em {
+        color: #b9dce7;
+        font-size: 15px;
+        font-style: normal;
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+      .conclusionLead p {
+        max-width: 710px;
+        margin: 0;
+        color: #c9dce7;
+        font-size: 11px;
+        line-height: 1.7;
+      }
+      .conclusionLead p b {
+        color: white;
+      }
+      .conclusionSide {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(120px, 1fr));
+        gap: 8px;
+        min-width: 350px;
+      }
+      .conclusionMetric {
+        display: flex;
+        justify-content: space-between;
+        flex-direction: column;
+        min-height: 74px;
+        padding: 11px 12px;
+        border: 1px solid #ffffff20;
+        border-radius: 11px;
+        background: #ffffff0e;
+      }
+      .conclusionMetric small {
+        color: #a9c6d5;
+        font-size: 9px;
+      }
+      .conclusionMetric b {
+        margin-top: 4px;
+        color: white;
+        font-size: 20px;
+        line-height: 1.15;
+      }
+      .conclusionMetric b i {
+        margin-left: 3px;
+        color: #b8d5e1;
+        font-size: 9px;
+        font-style: normal;
+      }
+      .conclusionMetric span {
+        margin-top: 3px;
+        color: #91b2c4;
+        font-size: 8px;
+      }
+      .kpiRow {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 9px;
+        padding: 14px 18px 16px;
+        background: #fbfdff;
+      }
+      .kpi {
+        min-width: 0;
+        padding: 10px 11px;
+        border: 1px solid #e0e8ef;
+        border-radius: 10px;
+        background: white;
+      }
+      .kpi small {
+        display: block;
+        color: #7b8d9d;
+        font-size: 8px;
+      }
+      .kpi b {
+        display: block;
+        overflow: hidden;
+        margin: 4px 0 2px;
+        color: #153a55;
+        font-size: 16px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .kpi b i {
+        margin-left: 2px;
+        color: #708697;
+        font-size: 8px;
+        font-style: normal;
+      }
+      .kpi span {
+        display: block;
+        overflow: hidden;
+        color: #8d9ba8;
+        font-size: 8px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 375px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+        margin-top: 18px;
+      }
+      .inputPanel {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        min-width: 0;
+      }
+      .inputCard {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 8px 24px #1737540a;
+      }
+      .inputCard > summary {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 14px 16px;
+        cursor: pointer;
+        list-style: none;
+        border-bottom: 1px solid #e7eef4;
+        background: linear-gradient(180deg, #f8fbfd, #fff);
+      }
+      .inputCard > summary::-webkit-details-marker {
+        display: none;
+      }
+      .inputCard > summary:after {
+        content: "＋";
+        margin-left: auto;
+        color: #8395a5;
+        font-size: 15px;
+      }
+      .inputCard[open] > summary:after {
+        content: "－";
+      }
+      .inputIcon {
+        display: grid;
+        place-items: center;
+        width: 31px;
+        height: 31px;
+        flex: none;
+        border-radius: 9px;
+      }
+      .inputIcon svg {
+        width: 15px;
+        height: 15px;
+      }
+      .inputIcon.teal {
+        color: #087b72;
+        background: #e1f5f2;
+      }
+      .inputIcon.amber {
+        color: #a76612;
+        background: #fff0da;
+      }
+      .inputIcon.blue {
+        color: #1f5aad;
+        background: #e5f0ff;
+      }
+      .inputIcon.purple {
+        color: #6743a7;
+        background: #f1ebff;
+      }
+      .inputCard > summary > div {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .inputCard > summary b {
+        color: #203c55;
+        font-size: 12px;
+      }
+      .inputCard > summary small {
+        margin-top: 1px;
+        color: #8494a4;
+        font-size: 9px;
+      }
+      .summaryTotal {
+        margin-left: auto;
+        color: #143750;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .summaryTotal small {
+        margin-left: 2px;
+        color: #7b8e9f;
+        font-size: 8px;
+      }
+      .summaryTotal + :after {
+        margin-left: 4px;
+      }
+      .cardBody {
+        padding: 14px 16px 17px;
+      }
+      .fieldGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px 10px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+      }
+      .field.wide {
+        grid-column: 1 / -1;
+      }
+      .field > span:first-child {
+        color: #40576d;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .control {
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 8px 0 10px;
+        border: 1px solid #dbe5ed;
+        border-radius: 9px;
+        background: #fbfdff;
+        transition: 0.16s ease;
+      }
+      .control:focus-within {
+        border-color: #58aaa4;
+        box-shadow: 0 0 0 3px #1a9b9018;
+        background: #fff;
+      }
+      .control input {
+        width: 100%;
+        min-width: 0;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        color: #17334d;
+        background: transparent;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .control i {
+        flex: none;
+        margin-left: 5px;
+        color: #748798;
+        font-size: 8px;
+        font-style: normal;
+        white-space: nowrap;
+      }
+      .field > small {
+        min-height: 12px;
+        color: #8a99a8;
+        font-size: 8px;
+        line-height: 1.4;
+      }
+      .field.invalid .control {
+        border-color: #da7c76;
+        box-shadow: 0 0 0 3px #ce5e5617;
+        background: #fff8f7;
+      }
+      .field.invalid > span:first-child {
+        color: #a13d37;
+      }
+      .fieldError {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        margin-bottom: 11px;
+        padding: 9px 10px;
+        border: 1px solid #efc2be;
+        border-radius: 9px;
+        color: #983d37;
+        background: var(--red-soft);
+        font-size: 10px;
+        line-height: 1.55;
+      }
+      .fieldError svg {
+        width: 14px;
+        height: 14px;
+        margin-top: 1px;
+      }
+      .fieldError p {
+        margin: 0;
+      }
+      .assumptionBox {
+        margin-top: 11px;
+        padding: 9px 10px;
+        border: 1px dashed #cedde8;
+        border-radius: 9px;
+        color: #6c8192;
+        background: #f8fbfd;
+        font-size: 9px;
+        line-height: 1.55;
+      }
+      .assumptionBox b {
+        color: #31516a;
+      }
+      .results {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        min-width: 0;
+      }
+      .algoGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+        align-items: start;
+      }
+      .panel {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 10px 30px #1737540c;
+      }
+      .panelHead {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 17px 13px;
+        border-bottom: 1px solid #e7eef4;
+        background: linear-gradient(180deg, #f9fbfd, #fff);
+      }
+      .panelEyebrow {
+        margin-bottom: 3px;
+        color: #8294a4;
+      }
+      .panelHead h3 {
+        margin: 0;
+        color: #173650;
+        font-size: 15px;
+      }
+      .panelHead p {
+        margin: 4px 0 0;
+        color: #7d8f9f;
+        font-size: 9px;
+        line-height: 1.5;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        flex: none;
+        padding: 4px 8px;
+        border-radius: 99px;
+        color: #287064;
+        background: #e4f5f1;
+        font-size: 8px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+      .pill.warn {
+        color: #8b5816;
+        background: #fff0d7;
+      }
+      .pill.bad {
+        color: #9c3e38;
+        background: #fee9e7;
+      }
+      .resultTable {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .resultTable th,
+      .resultTable td {
+        padding: 8px 16px;
+        border-bottom: 1px solid #edf2f6;
+        vertical-align: top;
+      }
+      .resultTable tr:last-child th,
+      .resultTable tr:last-child td {
+        border-bottom: 0;
+      }
+      .resultTable th {
+        width: 51%;
+        color: #61778a;
+        font-size: 9px;
+        font-weight: 600;
+        text-align: left;
+      }
+      .resultTable td {
+        color: #1b3b54;
+        font-size: 10px;
+        font-weight: 700;
+        text-align: right;
+      }
+      .resultTable td small {
+        display: block;
+        margin-top: 2px;
+        color: #8797a5;
+        font-size: 8px;
+        font-weight: 500;
+      }
+      .resultTable td.good {
+        color: var(--green);
+      }
+      .resultTable td.bad,
+      .resultTable td.neg {
+        color: var(--red);
+      }
+      .tableFoot {
+        margin: 0;
+        padding: 10px 16px 12px;
+        border-top: 1px solid #edf2f6;
+        color: #728596;
+        background: #fafcfe;
+        font-size: 9px;
+        line-height: 1.55;
+      }
+      .diagnosticGrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 15px;
+      }
+      .powerCard,
+      .bottleneckCard {
+        padding: 16px 17px;
+      }
+      .miniTitle {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 11px;
+      }
+      .miniTitle h3 {
+        margin: 0;
+        color: #173650;
+        font-size: 14px;
+      }
+      .miniTitle span {
+        color: #7f909f;
+        font-size: 9px;
+      }
+      .powerLimits {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .powerLimit {
+        padding: 10px;
+        border: 1px solid #e0e8ef;
+        border-radius: 10px;
+        background: #fbfdff;
+      }
+      .powerLimit small {
+        display: block;
+        color: #788b9c;
+        font-size: 8px;
+      }
+      .powerLimit b {
+        display: block;
+        margin: 4px 0 2px;
+        color: #193a54;
+        font-size: 15px;
+      }
+      .powerLimit span {
+        display: block;
+        color: #8b9aa8;
+        font-size: 8px;
+        line-height: 1.4;
+      }
+      .powerLimit.min {
+        border-color: #9dcec8;
+        background: #eff9f7;
+      }
+      .availableLine {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        color: #28586a;
+        background: linear-gradient(110deg, #edf7f9, #f7fbfc);
+      }
+      .availableLine div {
+        min-width: 0;
+      }
+      .availableLine small {
+        display: block;
+        color: #718797;
+        font-size: 8px;
+      }
+      .availableLine b {
+        display: block;
+        margin-top: 2px;
+        color: #0b6e72;
+        font-size: 18px;
+      }
+      .availableLine code {
+        color: #5a7688;
+        font-family: inherit;
+        font-size: 9px;
+      }
+      .notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 11px 12px;
+        border: 1px solid #cfe7e3;
+        border-radius: 10px;
+        color: #28675e;
+        background: var(--green-soft);
+      }
+      .notice.warn {
+        color: #855416;
+        border-color: #efd6ac;
+        background: #fff8eb;
+      }
+      .notice.bad {
+        color: #923e38;
+        border-color: #efc9c5;
+        background: var(--red-soft);
+      }
+      .notice b {
+        display: block;
+        margin-bottom: 2px;
+        font-size: 11px;
+      }
+      .notice p {
+        margin: 0;
+        font-size: 9px;
+        line-height: 1.6;
+      }
+      .notice strong {
+        color: inherit;
+      }
+      .diagnosticStats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin-top: 10px;
+      }
+      .diagnosticStats > div {
+        padding: 9px;
+        border: 1px solid #e1e9f0;
+        border-radius: 9px;
+        background: white;
+      }
+      .diagnosticStats small {
+        display: block;
+        color: #7d8f9f;
+        font-size: 8px;
+      }
+      .diagnosticStats b {
+        display: block;
+        margin-top: 3px;
+        color: #1b3d57;
+        font-size: 12px;
+        line-height: 1.35;
+      }
+      .diagnosticStats span {
+        display: block;
+        margin-top: 2px;
+        color: #8c9ba8;
+        font-size: 8px;
+      }
+      .comparisonCard {
+        padding: 16px 17px 18px;
+      }
+      .consistency {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        padding: 9px 11px;
+        border-radius: 9px;
+        color: #28675e;
+        background: #edf9f7;
+        font-size: 10px;
+      }
+      .consistency.bad {
+        color: #963d37;
+        background: #fff0ef;
+      }
+      .consistency b {
+        font-weight: 800;
+      }
+      .comparisonGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .barGroup h4 {
+        margin: 0 0 10px;
+        color: #294962;
+        font-size: 11px;
+      }
+      .barRow {
+        display: grid;
+        grid-template-columns: 102px minmax(0, 1fr) 78px;
+        gap: 8px;
+        align-items: center;
+        margin: 8px 0;
+      }
+      .barRow > span {
+        color: #647b8e;
+        font-size: 9px;
+      }
+      .barTrack {
+        position: relative;
+        height: 8px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #edf2f6;
+      }
+      .barTrack i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #1aa398, #1c81bd);
+      }
+      .barTrack i.warn {
+        background: linear-gradient(90deg, #e6a345, #d27538);
+      }
+      .barTrack i.bad {
+        background: linear-gradient(90deg, #d77972, #bd4b46);
+      }
+      .barRow > b {
+        color: #27465e;
+        font-size: 9px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .barRow > b.bad {
+        color: var(--red);
+      }
+      .sensitivityGrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+      }
+      .sensitivityCard {
+        padding: 16px 17px 15px;
+      }
+      .sensitivityTable {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .sensitivityTable th {
+        padding: 7px 8px;
+        color: #708496;
+        background: #f2f6fa;
+        font-size: 8px;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .sensitivityTable th:first-child {
+        border-radius: 8px 0 0 8px;
+      }
+      .sensitivityTable th:last-child {
+        border-radius: 0 8px 8px 0;
+      }
+      .sensitivityTable td {
+        padding: 9px 8px;
+        border-bottom: 1px solid #e9eff4;
+        color: #496277;
+        font-size: 9px;
+      }
+      .sensitivityTable tr:last-child td {
+        border-bottom: 0;
+      }
+      .sensitivityTable td b {
+        color: #1c3d56;
+      }
+      .sensitivityTable td.good {
+        color: var(--green);
+        font-weight: 700;
+      }
+      .sensitivityTable td.bad {
+        color: var(--red);
+        font-weight: 700;
+      }
+      .sensitivityTable tr.current td {
+        background: #edf9f7;
+      }
+      .sensitivityTable tr.current td:first-child {
+        box-shadow: inset 3px 0 #0b9187;
+      }
+      .formulaDetails {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+      }
+      .formulaDetails > summary {
+        padding: 13px 16px;
+        color: #31516a;
+        cursor: pointer;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .formulaBody {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+        padding: 0 16px 15px;
+      }
+      .formulaBody div {
+        padding: 12px;
+        border: 1px solid #e1e9f0;
+        border-radius: 10px;
+        background: #fbfdff;
+      }
+      .formulaBody b {
+        display: block;
+        margin-bottom: 5px;
+        color: #294962;
+        font-size: 10px;
+      }
+      .formulaBody code {
+        color: #61798c;
+        font-family: Consolas, "SFMono-Regular", monospace;
+        font-size: 9px;
+        line-height: 1.6;
+        white-space: pre-wrap;
+      }
+      .empty {
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        margin-top: 18px;
+        padding: 55px 24px;
+        border: 1px solid #efd0cc;
+        border-radius: 16px;
+        color: #8d4a44;
+        background: #fff8f7;
+        text-align: center;
+      }
+      .empty > span {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+        background: #fee7e5;
+      }
+      .empty h3 {
+        margin: 12px 0 4px;
+        color: #783f3a;
+        font-size: 15px;
+      }
+      .empty p {
+        margin: 0;
+        font-size: 10px;
+        line-height: 1.6;
+      }
+      .toast {
+        position: fixed;
+        z-index: 30;
+        left: 50%;
+        bottom: 24px;
+        max-width: min(520px, calc(100vw - 32px));
+        padding: 10px 15px;
+        border-radius: 10px;
+        color: white;
+        background: #173a54;
+        box-shadow: 0 12px 30px #08233838;
+        font-size: 11px;
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, 10px);
+        transition: 0.2s ease;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      @media (max-width: 1160px) {
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        .inputPanel {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .kpiRow {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 900px) {
+        .page {
+          width: min(100% - 28px, 820px);
+        }
+        .hero {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 25px 24px;
+        }
+        .heroActions {
+          justify-content: flex-start;
+        }
+        .conclusionMain {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .conclusionSide {
+          width: 100%;
+          min-width: 0;
+        }
+        .algoGrid,
+        .diagnosticGrid,
+        .comparisonGrid,
+        .sensitivityGrid {
+          grid-template-columns: 1fr;
+        }
+        .formulaBody {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 620px) {
+        .page {
+          width: min(100% - 18px, 560px);
+          padding-top: 10px;
+        }
+        .topNote {
+          align-items: flex-start;
+          text-align: left;
+        }
+        .hero {
+          border-radius: 17px;
+          padding-inline: 19px;
+        }
+        .heroActions {
+          width: 100%;
+        }
+        .heroActions .btn {
+          flex: 1 1 calc(50% - 4px);
+        }
+        .conclusionMain {
+          padding: 21px 18px;
+        }
+        .conclusionSide {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .conclusionMetric {
+          min-height: 68px;
+        }
+        .kpiRow {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          padding-inline: 12px;
+        }
+        .inputPanel {
+          display: flex;
+        }
+        .fieldGrid {
+          grid-template-columns: 1fr;
+        }
+        .field.wide {
+          grid-column: auto;
+        }
+        .powerLimits,
+        .diagnosticStats {
+          grid-template-columns: 1fr;
+        }
+        .barRow {
+          grid-template-columns: 88px minmax(0, 1fr) 66px;
+        }
+        .panelHead,
+        .comparisonCard,
+        .powerCard,
+        .bottleneckCard,
+        .sensitivityCard {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          scroll-behavior: auto !important;
+          transition: none !important;
+        }
+      }
+      @media print {
+        body {
+          background: white !important;
+        }
+        .page {
+          width: auto;
+          margin: 0;
+          padding: 0;
+        }
+        .topNote,
+        .heroActions,
+        .inputPanel,
+        .formulaDetails,
+        .toast {
+          display: none !important;
+        }
+        .hero,
+        .conclusionCard,
+        .panel,
+        .formulaDetails {
+          box-shadow: none;
+        }
+        .hero {
+          min-height: 0;
+          padding: 20px 24px;
+        }
+        .workspace {
+          display: block;
+          margin-top: 12px;
+        }
+        .algoGrid,
+        .diagnosticGrid,
+        .sensitivityGrid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .conclusionMain,
+        .statusBadge,
+        .barTrack i,
+        .sensitivityTable tr.current td,
+        .sensitivityTable th {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .panel,
+        .sensitivityCard {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="topNote">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>
+        <span>静态回收期不考虑资金时间价值；每车充电时长由单车功率决定，全站时长由可用功率和总电量决定。</span>
+      </div>
+
+      <header class="hero">
+        <div class="heroCopy">
+          <small>RAPID PAYBACK MODEL　/　单文件离线工具</small>
+          <h1>充电场站静态回收期快速计算</h1>
+          <p>同一套参数并排运行“按车反推法”和“单位电量成本法”，校核需求车数、有效充电时间、容量上限与实际回收期，并明确瓶颈和增容底线。</p>
+        </div>
+        <div class="heroActions">
+          <button type="button" class="btn ghost" data-action="reset">恢复默认值</button>
+          <button type="button" class="btn ghost" data-action="export">导出 JSON</button>
+          <button type="button" class="btn ghost" data-action="print">打印</button>
+          <button type="button" class="btn light" data-action="copy">复制结果</button>
+        </div>
+      </header>
+
+      <section class="conclusion" id="conclusion" aria-live="polite"></section>
+
+      <div class="workspace">
+        <div class="inputPanel">
+          <details class="inputCard" data-group="invest" open>
+            <summary>
+              <span class="inputIcon teal">¥</span>
+              <div><b>一次性投资</b><small>万元 · 所有项目自动汇总为 I</small></div>
+              <span class="summaryTotal" id="sumInvest">600<small>万</small></span>
+            </summary>
+            <div class="cardBody">
+              <div class="fieldError" data-error-for="invest" hidden></div>
+              <div class="fieldGrid">
+                <label class="field" data-field="equipment">
+                  <span>充电设备投入</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="equipment" step="any" min="0" /><i>万元</i></span>
+                </label>
+                <label class="field" data-field="civil">
+                  <span>土建</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="civil" step="any" min="0" /><i>万元</i></span>
+                </label>
+                <label class="field" data-field="highVoltage">
+                  <span>高压接入</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="highVoltage" step="any" min="0" /><i>万元</i></span>
+                </label>
+                <label class="field" data-field="externalLine">
+                  <span>外线建设成本</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="externalLine" step="any" min="0" /><i>万元</i></span>
+                </label>
+                <label class="field wide" data-field="otherStartup">
+                  <span>其他开办费 <small>可选</small></span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="otherStartup" step="any" min="0" /><i>万元</i></span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <details class="inputCard" data-group="annual" open>
+            <summary>
+              <span class="inputIcon amber">年</span>
+              <div><b>年固定运营成本</b><small>万元/年 · 自动汇总为 C</small></div>
+              <span class="summaryTotal" id="sumAnnual">40<small>万/年</small></span>
+            </summary>
+            <div class="cardBody">
+              <div class="fieldError" data-error-for="annual" hidden></div>
+              <div class="fieldGrid">
+                <label class="field" data-field="landRent">
+                  <span>每年土地租金</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="landRent" step="any" min="0" /><i>万元/年</i></span>
+                </label>
+                <label class="field" data-field="labor">
+                  <span>每年人工支出</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="labor" step="any" min="0" /><i>万元/年</i></span>
+                </label>
+                <label class="field wide" data-field="maintenance">
+                  <span>维护 / 保险 / 管理费 <small>可选</small></span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="maintenance" step="any" min="0" /><i>万元/年</i></span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <details class="inputCard" data-group="operation" open>
+            <summary>
+              <span class="inputIcon blue">T</span>
+              <div><b>目标与运营口径</b><small>回收期、服务费、补电量与变动成本</small></div>
+            </summary>
+            <div class="cardBody">
+              <div class="fieldError" data-error-for="operation" hidden></div>
+              <div class="fieldGrid">
+                <label class="field" data-field="targetYears">
+                  <span>目标静态回收期 T</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="targetYears" step="any" min="0" /><i>年</i></span>
+                </label>
+                <label class="field" data-field="serviceFee">
+                  <span>服务费单价 p</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="serviceFee" step="any" min="0" /><i>元/度</i></span>
+                </label>
+                <label class="field" data-field="dailyKwh">
+                  <span>每车每天补电量 q</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="dailyKwh" step="any" min="0" /><i>度/车·天</i></span>
+                </label>
+                <label class="field" data-field="operatingDays">
+                  <span>每年有效运营天数 D</span>
+                  <span class="control"><input type="number" inputmode="numeric" data-key="operatingDays" step="1" min="1" /><i>天/年</i></span>
+                </label>
+                <label class="field wide" data-field="variableCost">
+                  <span>每度变动成本 c_var <small>默认 0，含购电差价、损耗、税费等</small></span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="variableCost" step="any" min="0" /><i>元/度</i></span>
+                </label>
+              </div>
+              <div class="assumptionBox"><b>默认口径：</b>每车电池 400 度、每天补电 1 次、每年运营 330 天、服务费 0.30 元/度。q 小于 400 时，收入与电量按实际 q 计算。</div>
+            </div>
+          </details>
+
+          <details class="inputCard" data-group="power" open>
+            <summary>
+              <span class="inputIcon purple">kW</span>
+              <div><b>电力与充电桩参数</b><small>容量、功率、效率、窗口和同时率</small></div>
+            </summary>
+            <div class="cardBody">
+              <div class="fieldError" data-error-for="power" hidden></div>
+              <div class="fieldGrid">
+                <label class="field" data-field="transformerKva">
+                  <span>变压器 / 电力容量 S</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="transformerKva" step="any" min="0" /><i>kVA</i></span>
+                </label>
+                <label class="field" data-field="powerFactor">
+                  <span>功率因数 cosφ</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="powerFactor" step="any" min="0" max="1" /><i></i></span>
+                </label>
+                <label class="field" data-field="highVoltageKva">
+                  <span>高压接入容量 <small>可选</small></span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="highVoltageKva" step="any" min="0" placeholder="留空按 S" /><i>kVA</i></span>
+                </label>
+                <label class="field" data-field="pilePowerKw">
+                  <span>充电桩总功率 P_pile</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="pilePowerKw" step="any" min="0" /><i>kW</i></span>
+                </label>
+                <label class="field" data-field="singlePowerKw">
+                  <span>单车充电功率 P_single</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="singlePowerKw" step="any" min="0" /><i>kW</i></span>
+                </label>
+                <label class="field" data-field="efficiency">
+                  <span>充电效率 η</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="efficiency" step="any" min="0" max="1" /><i></i></span>
+                </label>
+                <label class="field" data-field="windowHours">
+                  <span>每天运营窗口 H</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="windowHours" step="any" min="0" max="24" /><i>小时/天</i></span>
+                </label>
+                <label class="field" data-field="loadFactor">
+                  <span>同时率 / 平均负荷率 k</span>
+                  <span class="control"><input type="number" inputmode="decimal" data-key="loadFactor" step="any" min="0" max="1" /><i></i></span>
+                </label>
+                <label class="field wide" data-field="parkingLimit">
+                  <span>车位 / 桩数上限 <small>可选，留空表示不限制</small></span>
+                  <span class="control"><input type="number" inputmode="numeric" data-key="parkingLimit" step="1" min="0" placeholder="不设上限" /><i>辆</i></span>
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <main class="results" id="results"></main>
+      </div>
+
+      <details class="formulaDetails" style="margin-top: 15px">
+        <summary>查看两种算法的计算口径与公式</summary>
+        <div class="formulaBody">
+          <div><b>年化固定成本</b><code>A = I / T + C
+P_可用 = min(S×cosφ, 高压接入×cosφ, P_pile)</code></div>
+          <div><b>算法 A · 按车反推</b><code>N需求 = A / (q×D×(p-c_var)/10000)
+t单车 = q / (P_single×η)
+t全站 = N×q / (P_可用×η)</code></div>
+          <div><b>算法 B · 单位电量成本</b><code>Q盈亏 = A×10000 / (p-c_var)
+Q年max = P_可用×H×η×k×D
+P需 = Q盈亏 / (D×H×η×k)</code></div>
+        </div>
+      </details>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+    <script id="payback-core">
+      const paybackCore = (() => {
+        const EPS = 1e-9
+        const DEFAULTS = Object.freeze({
+          equipment: 400,
+          civil: 70,
+          highVoltage: 80,
+          externalLine: 40,
+          otherStartup: 10,
+          landRent: 18,
+          labor: 14,
+          maintenance: 8,
+          targetYears: 6,
+          serviceFee: 0.3,
+          dailyKwh: 400,
+          operatingDays: 330,
+          variableCost: 0,
+          transformerKva: 800,
+          powerFactor: 0.9,
+          highVoltageKva: "",
+          pilePowerKw: 720,
+          singlePowerKw: 60,
+          efficiency: 0.92,
+          windowHours: 12,
+          loadFactor: 0.8,
+          parkingLimit: "",
+        })
+        const INVEST_KEYS = [
+          "equipment",
+          "civil",
+          "highVoltage",
+          "externalLine",
+          "otherStartup",
+        ]
+        const ANNUAL_KEYS = ["landRent", "labor", "maintenance"]
+        const clean = (value) => String(value ?? "").trim()
+        const filled = (value) =>
+          clean(value) !== "" && Number.isFinite(Number(value))
+        const num = (value) => (filled(value) ? Number(value) : 0)
+        const nonnegative = (value) => filled(value) && Number(value) >= 0
+        const positive = (value) => filled(value) && Number(value) > 0
+        const integer = (value) =>
+          filled(value) && Number.isInteger(Number(value))
+        const finite = (value) =>
+          typeof value === "number" && Number.isFinite(value)
+        const round = (value, digits = 6) => {
+          if (!finite(value)) return null
+          const scale = 10 ** digits
+          return Math.round((value + Number.EPSILON) * scale) / scale
+        }
+
+        function defaults() {
+          return { ...DEFAULTS }
+        }
+
+        function effectiveHighVoltageKva(state) {
+          return filled(state.highVoltageKva)
+            ? num(state.highVoltageKva)
+            : num(state.transformerKva)
+        }
+
+        function validate(state) {
+          const errors = []
+          const add = (group, key, message) => errors.push({ group, key, message })
+
+          for (const key of [...INVEST_KEYS, ...ANNUAL_KEYS]) {
+            const group = INVEST_KEYS.includes(key) ? "invest" : "annual"
+            const label =
+              {
+                equipment: "充电设备投入",
+                civil: "土建",
+                highVoltage: "高压接入",
+                externalLine: "外线建设成本",
+                otherStartup: "其他开办费",
+                landRent: "每年土地租金",
+                labor: "每年人工支出",
+                maintenance: "维护 / 保险 / 管理费",
+              }[key] || key
+            if (!nonnegative(state[key]))
+              add(group, key, `${label}请填写不小于 0 的金额，未发生请填 0。`)
+          }
+
+          const investment = INVEST_KEYS.reduce((sum, key) => sum + num(state[key]), 0)
+          if (!(investment > 0))
+            add("invest", "equipment", "一次性投资合计 I 必须大于 0。")
+
+          if (!positive(state.targetYears) || num(state.targetYears) > 50)
+            add("operation", "targetYears", "目标静态回收期 T 必须大于 0 且不超过 50 年。")
+          if (!positive(state.serviceFee) || num(state.serviceFee) > 20)
+            add("operation", "serviceFee", "服务费单价 p 必须大于 0 且不超过 20 元/度。")
+          if (!positive(state.dailyKwh) || num(state.dailyKwh) > 10000)
+            add("operation", "dailyKwh", "每车每天补电量 q 必须大于 0 且不超过 10,000 度。")
+          if (
+            !integer(state.operatingDays) ||
+            num(state.operatingDays) < 1 ||
+            num(state.operatingDays) > 366
+          )
+            add("operation", "operatingDays", "每年有效运营天数 D 必须为 1 至 366 的整数。")
+          if (!nonnegative(state.variableCost) || num(state.variableCost) >= 1)
+            add("operation", "variableCost", "每度变动成本 c_var 必须不小于 0 且小于 1 元/度。")
+
+          if (positive(state.serviceFee) && nonnegative(state.variableCost)) {
+            const margin = num(state.serviceFee) - num(state.variableCost)
+            if (!(margin > 0)) {
+              add("operation", "serviceFee", "p - c_var 必须大于 0，否则每多充一度都会扩大亏损。")
+              add("operation", "variableCost", "变动成本 c_var 必须小于服务费单价 p。")
+            }
+          }
+
+          if (!positive(state.transformerKva))
+            add("power", "transformerKva", "变压器 / 电力容量 S 必须大于 0。")
+          if (
+            !positive(state.powerFactor) ||
+            num(state.powerFactor) > 1
+          )
+            add("power", "powerFactor", "功率因数 cosφ 必须大于 0 且不超过 1。")
+          if (
+            clean(state.highVoltageKva) !== "" &&
+            (!positive(state.highVoltageKva) || num(state.highVoltageKva) > 1000000)
+          )
+            add("power", "highVoltageKva", "高压接入容量必须大于 0 且不超过 1,000,000 kVA；留空表示等于 S。")
+          if (!positive(state.pilePowerKw))
+            add("power", "pilePowerKw", "充电桩总功率 P_pile 必须大于 0。")
+          if (!positive(state.singlePowerKw))
+            add("power", "singlePowerKw", "单车充电功率 P_single 必须大于 0。")
+          if (!positive(state.efficiency) || num(state.efficiency) > 1)
+            add("power", "efficiency", "充电效率 η 必须大于 0 且不超过 1。")
+          if (
+            !positive(state.windowHours) ||
+            num(state.windowHours) > 24
+          )
+            add("power", "windowHours", "每天运营窗口 H 必须大于 0 且不超过 24 小时。")
+          if (
+            !positive(state.loadFactor) ||
+            num(state.loadFactor) > 1
+          )
+            add("power", "loadFactor", "同时率 / 平均负荷率 k 必须大于 0 且不超过 1。")
+          if (
+            clean(state.parkingLimit) !== "" &&
+            (!integer(state.parkingLimit) || num(state.parkingLimit) < 0)
+          )
+            add("power", "parkingLimit", "车位 / 桩数上限必须为不小于 0 的整数；不限制请留空。")
+
+          if (
+            positive(state.transformerKva) &&
+            positive(state.powerFactor) &&
+            clean(state.highVoltageKva) !== "" &&
+            positive(state.highVoltageKva) &&
+            positive(state.pilePowerKw)
+          ) {
+            const available = Math.min(
+              num(state.transformerKva) * num(state.powerFactor),
+              num(state.highVoltageKva) * num(state.powerFactor),
+              num(state.pilePowerKw),
+            )
+            if (!(available > 0))
+              add("power", "pilePowerKw", "可用功率 P_可用 必须大于 0。")
+          }
+
+          return { valid: errors.length === 0, errors }
+        }
+
+        function powerDetails(state) {
+          const transformerKva = num(state.transformerKva)
+          const highVoltageKva = effectiveHighVoltageKva(state)
+          const powerFactor = num(state.powerFactor)
+          const transformerLimitKw = transformerKva * powerFactor
+          const highVoltageLimitKw = highVoltageKva * powerFactor
+          const pileLimitKw = num(state.pilePowerKw)
+          const availablePowerKw = Math.min(
+            transformerLimitKw,
+            highVoltageLimitKw,
+            pileLimitKw,
+          )
+          const gridLimitKw = Math.min(transformerLimitKw, highVoltageLimitKw)
+          const powerLimiter =
+            pileLimitKw < gridLimitKw - EPS ? "pile" : "grid"
+          return {
+            transformerKva: round(transformerKva),
+            highVoltageKva: round(highVoltageKva),
+            powerFactor: round(powerFactor),
+            transformerLimitKw: round(transformerLimitKw),
+            highVoltageLimitKw: round(highVoltageLimitKw),
+            pileLimitKw: round(pileLimitKw),
+            availablePowerKw: round(availablePowerKw),
+            powerLimiter,
+            powerLimiterLabel:
+              powerLimiter === "pile" ? "桩总功率" : "电力容量",
+          }
+        }
+
+        function calcA(state) {
+          const investment = INVEST_KEYS.reduce(
+            (sum, key) => sum + num(state[key]),
+            0,
+          )
+          const annualCost = ANNUAL_KEYS.reduce(
+            (sum, key) => sum + num(state[key]),
+            0,
+          )
+          const targetYears = num(state.targetYears)
+          const p = num(state.serviceFee)
+          const cVar = num(state.variableCost)
+          const q = num(state.dailyKwh)
+          const days = num(state.operatingDays)
+          const eta = num(state.efficiency)
+          const singlePower = num(state.singlePowerKw)
+          const power = powerDetails(state)
+
+          // 算法 A：先把目标回收额和固定成本折成每年必须赚到的净服务费。
+          const annualizedFixedCost = investment / targetYears + annualCost
+          const netUnitMargin = p - cVar
+          const perVehicleAnnualKwh = q * days
+          const perVehicleAnnualRevenue =
+            (perVehicleAnnualKwh * p) / 10000
+          const perVehicleAnnualNet =
+            (perVehicleAnnualKwh * netUnitMargin) / 10000
+          const requiredVehiclesExact =
+            perVehicleAnnualNet > 0 ? annualizedFixedCost / perVehicleAnnualNet : null
+          const requiredVehicles =
+            requiredVehiclesExact == null
+              ? null
+              : Math.max(1, Math.ceil(requiredVehiclesExact - EPS))
+          const dailyTotalKwh =
+            requiredVehicles == null ? null : requiredVehicles * q
+          const annualTotalKwh =
+            dailyTotalKwh == null ? null : dailyTotalKwh * days
+          const singleChargeHours =
+            singlePower > 0 && eta > 0 ? q / (singlePower * eta) : null
+          const stationFullLoadHours =
+            dailyTotalKwh != null && power.availablePowerKw > 0 && eta > 0
+              ? dailyTotalKwh / (power.availablePowerKw * eta)
+              : null
+          const annualNetCashFlow =
+            requiredVehicles == null
+              ? null
+              : requiredVehicles * perVehicleAnnualNet - annualCost
+          const actualPaybackYears =
+            annualNetCashFlow != null && annualNetCashFlow > 0
+              ? investment / annualNetCashFlow
+              : null
+
+          return {
+            investment: round(investment),
+            annualCost: round(annualCost),
+            annualizedFixedCost: round(annualizedFixedCost),
+            netUnitMargin: round(netUnitMargin),
+            perVehicleDailyRevenue: round(q * p),
+            perVehicleAnnualRevenue: round(perVehicleAnnualRevenue),
+            perVehicleAnnualNet: round(perVehicleAnnualNet),
+            perVehicleAnnualKwh: round(perVehicleAnnualKwh),
+            requiredVehiclesExact: round(requiredVehiclesExact),
+            requiredVehicles,
+            dailyTotalKwh: round(dailyTotalKwh),
+            annualTotalKwh: round(annualTotalKwh),
+            singleChargeHours: round(singleChargeHours),
+            stationFullLoadHours: round(stationFullLoadHours),
+            annualNetCashFlow: round(annualNetCashFlow),
+            actualPaybackYears: round(actualPaybackYears),
+          }
+        }
+
+        function calcB(state) {
+          const investment = INVEST_KEYS.reduce(
+            (sum, key) => sum + num(state[key]),
+            0,
+          )
+          const annualCost = ANNUAL_KEYS.reduce(
+            (sum, key) => sum + num(state[key]),
+            0,
+          )
+          const targetYears = num(state.targetYears)
+          const p = num(state.serviceFee)
+          const cVar = num(state.variableCost)
+          const q = num(state.dailyKwh)
+          const days = num(state.operatingDays)
+          const eta = num(state.efficiency)
+          const windowHours = num(state.windowHours)
+          const loadFactor = num(state.loadFactor)
+          const power = powerDetails(state)
+          const netUnitMargin = p - cVar
+          const annualizedFixedCost = investment / targetYears + annualCost
+
+          // 算法 B：单位净服务费先换成盈亏平衡电量，再与容量允许最大电量比较。
+          const breakEvenAnnualKwh =
+            netUnitMargin > 0
+              ? (annualizedFixedCost * 10000) / netUnitMargin
+              : null
+          const breakEvenDailyKwh =
+            breakEvenAnnualKwh == null || days <= 0
+              ? null
+              : breakEvenAnnualKwh / days
+          const maxDailyKwh =
+            power.availablePowerKw > 0
+              ? power.availablePowerKw * windowHours * eta * loadFactor
+              : null
+          const maxAnnualKwh =
+            maxDailyKwh == null ? null : maxDailyKwh * days
+          const capacityVehiclesExact =
+            maxAnnualKwh == null || q <= 0 || days <= 0
+              ? null
+              : maxAnnualKwh / (q * days)
+          const capacityVehicles =
+            capacityVehiclesExact == null
+              ? null
+              : Math.max(0, Math.floor(capacityVehiclesExact + EPS))
+          const requiredVehiclesExact =
+            breakEvenAnnualKwh == null || q <= 0 || days <= 0
+              ? null
+              : breakEvenAnnualKwh / (q * days)
+          const requiredVehicles =
+            requiredVehiclesExact == null
+              ? null
+              : Math.max(1, Math.ceil(requiredVehiclesExact - EPS))
+          const capacityEnough =
+            maxAnnualKwh != null &&
+            breakEvenAnnualKwh != null &&
+            capacityVehicles != null &&
+            requiredVehicles != null &&
+            maxAnnualKwh + EPS >= breakEvenAnnualKwh &&
+            capacityVehicles >= requiredVehicles
+          const fixedCostAtBreakEven =
+            breakEvenAnnualKwh != null && breakEvenAnnualKwh > 0
+              ? (annualizedFixedCost * 10000) / breakEvenAnnualKwh
+              : null
+          const fixedCostAtMax =
+            maxAnnualKwh != null && maxAnnualKwh > 0
+              ? (annualizedFixedCost * 10000) / maxAnnualKwh
+              : null
+          const requiredAvailablePowerKw =
+            breakEvenAnnualKwh != null &&
+            days > 0 &&
+            windowHours > 0 &&
+            eta > 0 &&
+            loadFactor > 0
+              ? breakEvenAnnualKwh / (days * windowHours * eta * loadFactor)
+              : null
+          const perVehicleAnnualNet =
+            (q * days * netUnitMargin) / 10000
+          const netCashAtCapacity =
+            capacityVehicles == null
+              ? null
+              : capacityVehicles * perVehicleAnnualNet - annualCost
+          const paybackAtCapacity =
+            netCashAtCapacity != null && netCashAtCapacity > 0
+              ? investment / netCashAtCapacity
+              : null
+
+          return {
+            annualizedFixedCost: round(annualizedFixedCost),
+            breakEvenAnnualKwh: round(breakEvenAnnualKwh),
+            breakEvenDailyKwh: round(breakEvenDailyKwh),
+            fixedCostAtBreakEven: round(fixedCostAtBreakEven),
+            maxDailyKwh: round(maxDailyKwh),
+            maxAnnualKwh: round(maxAnnualKwh),
+            capacityVehiclesExact: round(capacityVehiclesExact),
+            capacityVehicles,
+            requiredVehiclesExact: round(requiredVehiclesExact),
+            requiredVehicles,
+            capacityEnough,
+            fixedCostAtMax: round(fixedCostAtMax),
+            requiredAvailablePowerKw: round(requiredAvailablePowerKw),
+            netCashAtCapacity: round(netCashAtCapacity),
+            paybackAtCapacity: round(paybackAtCapacity),
+            power,
+          }
+        }
+
+        function analyze(state) {
+          const validation = validate(state)
+          if (!validation.valid)
+            return { valid: false, errors: validation.errors }
+
+          const a = calcA(state)
+          const b = calcB(state)
+          const power = b.power
+          const investment = a.investment
+          const annualCost = a.annualCost
+          const q = num(state.dailyKwh)
+          const days = num(state.operatingDays)
+          const eta = num(state.efficiency)
+          const windowHours = num(state.windowHours)
+          const limitedParking = clean(state.parkingLimit) !== ""
+          const parkingLimit = limitedParking
+            ? Math.max(0, Math.floor(num(state.parkingLimit) + EPS))
+            : null
+          const nFeasible = Math.max(
+            0,
+            Math.min(
+              a.requiredVehicles,
+              b.capacityVehicles,
+              limitedParking ? parkingLimit : a.requiredVehicles,
+            ),
+          )
+          const netCashAtFeasible =
+            nFeasible * a.perVehicleAnnualNet - annualCost
+          const actualPaybackYears =
+            netCashAtFeasible > 0 ? investment / netCashAtFeasible : null
+          const feasibleDailyKwh = nFeasible * q
+          const feasibleAnnualKwh = feasibleDailyKwh * days
+          const feasibleStationHours =
+            power.availablePowerKw > 0 && eta > 0
+              ? feasibleDailyKwh / (power.availablePowerKw * eta)
+              : null
+          const singleWindowOk =
+            a.singleChargeHours != null &&
+            a.singleChargeHours <= windowHours + EPS
+          const parkingOk = !limitedParking || parkingLimit >= a.requiredVehicles
+          const capacityOk = b.capacityEnough
+          const feasible =
+            capacityOk &&
+            singleWindowOk &&
+            parkingOk &&
+            a.annualNetCashFlow > 0
+
+          const bottlenecks = []
+          if (!capacityOk) {
+            bottlenecks.push(power.powerLimiterLabel)
+            if (
+              a.stationFullLoadHours != null &&
+              a.stationFullLoadHours > windowHours + EPS
+            )
+              bottlenecks.push("运营窗口")
+          }
+          if (!singleWindowOk && !bottlenecks.includes("运营窗口"))
+            bottlenecks.push("运营窗口")
+          if (!parkingOk) bottlenecks.push("车位/桩数")
+
+          const consistencyOk =
+            Math.abs(a.requiredVehiclesExact - b.requiredVehiclesExact) <= 1e-6 &&
+            a.requiredVehicles === b.requiredVehicles
+
+          return {
+            valid: true,
+            feasible,
+            investment,
+            annualCost,
+            targetYears: round(num(state.targetYears)),
+            a,
+            b,
+            power,
+            parking: {
+              limited: limitedParking,
+              limit: parkingLimit,
+              ok: parkingOk,
+            },
+            feasibleVehicles: nFeasible,
+            dailyKwh: round(feasibleDailyKwh),
+            annualKwh: round(feasibleAnnualKwh),
+            singleChargeHours: a.singleChargeHours,
+            stationFullLoadHours: round(feasibleStationHours),
+            annualNetCashFlow: round(netCashAtFeasible),
+            actualPaybackYears: round(actualPaybackYears),
+            singleWindowOk,
+            capacityOk,
+            bottlenecks,
+            bottleneckText:
+              bottlenecks.length > 0 ? bottlenecks.join(" / ") : "无",
+            capacityGapKw:
+              b.requiredAvailablePowerKw == null
+                ? null
+                : round(
+                    Math.max(
+                      0,
+                      b.requiredAvailablePowerKw - power.availablePowerKw,
+                    ),
+                  ),
+            consistencyOk,
+          }
+        }
+
+        function sensitivity(state, field, values) {
+          return values.map((value) => {
+            const next = { ...state, [field]: value }
+            const outcome = analyze(next)
+            return {
+              value,
+              valid: outcome.valid,
+              requiredVehicles: outcome.valid
+                ? outcome.a.requiredVehicles
+                : null,
+              capacityVehicles: outcome.valid
+                ? outcome.b.capacityVehicles
+                : null,
+              feasible: outcome.valid ? outcome.feasible : false,
+              bottleneck: outcome.valid ? outcome.bottleneckText : "参数无效",
+            }
+          })
+        }
+
+        return {
+          DEFAULTS,
+          defaults,
+          validate,
+          powerDetails,
+          calcA,
+          calcB,
+          analyze,
+          sensitivity,
+        }
+      })()
+    </script>
+    <script id="payback-ui">
+      const paybackUI = (() => {
+        const core = paybackCore
+        const STORAGE_KEY = "payback-calculator-v2"
+        const INVEST_KEYS = [
+          "equipment",
+          "civil",
+          "highVoltage",
+          "externalLine",
+          "otherStartup",
+        ]
+        const ANNUAL_KEYS = ["landRent", "labor", "maintenance"]
+        const state = load()
+        let lastReport = null
+        let lastText = ""
+        let saveTimer = null
+        const results = document.querySelector("#results")
+        const conclusion = document.querySelector("#conclusion")
+        const toast = document.querySelector("#toast")
+        let toastTimer = null
+
+        const icon = (name) => {
+          const paths = {
+            info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+            check: '<path d="m5 12 4 4L19 6"/>',
+            warning: '<path d="M12 3 2.8 20h18.4zM12 9v5M12 17h.01"/>',
+            copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+            reset: '<path d="M4 4v6h6M5.5 15a7.5 7.5 0 1 0 .6-7.4L4 10"/>',
+            download: '<path d="M12 3v12m-5-5 5 5 5-5M5 20h14"/>',
+            print: '<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/>',
+          }
+          return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.info}</svg>`
+        }
+        const clean = (value) => String(value ?? "").trim()
+        const filled = (value) =>
+          clean(value) !== "" && Number.isFinite(Number(value))
+        const num = (value) => (filled(value) ? Number(value) : 0)
+        const esc = (value) =>
+          String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+        const fmt = (value, digits = 2) =>
+          value != null && Number.isFinite(Number(value))
+            ? Number(value).toLocaleString("en-US", {
+                maximumFractionDigits: digits,
+              })
+            : "—"
+        const fixed = (value, digits = 2) =>
+          value != null && Number.isFinite(Number(value))
+            ? Number(value).toFixed(digits)
+            : "—"
+        const wanKwh = (value, digits = 2) => fmt(num(value) / 10000, digits)
+
+        function load() {
+          const base = core.defaults()
+          try {
+            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null")
+            if (!saved || typeof saved !== "object" || Array.isArray(saved))
+              return base
+            return { ...base, ...saved }
+          } catch {
+            return base
+          }
+        }
+
+        function save() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+            return true
+          } catch {
+            return false
+          }
+        }
+
+        function scheduleSave() {
+          clearTimeout(saveTimer)
+          saveTimer = setTimeout(save, 120)
+        }
+
+        function showToast(message) {
+          clearTimeout(toastTimer)
+          toast.textContent = message
+          toast.classList.add("show")
+          toastTimer = setTimeout(() => toast.classList.remove("show"), 2300)
+        }
+
+        function fillInputs() {
+          document.querySelectorAll("[data-key]").forEach((input) => {
+            const value = state[input.dataset.key]
+            input.value = value == null ? "" : value
+          })
+          updateDynamicPlaceholders()
+        }
+
+        function updateDynamicPlaceholders() {
+          const highVoltage = document.querySelector(
+            '[data-key="highVoltageKva"]',
+          )
+          if (highVoltage && filled(state.transformerKva))
+            highVoltage.placeholder = `默认 ${num(state.transformerKva)} kVA`
+        }
+
+        function renderErrors(validation) {
+          document
+            .querySelectorAll(".field.invalid")
+            .forEach((field) => field.classList.remove("invalid"))
+          document.querySelectorAll("[data-error-for]").forEach((box) => {
+            box.hidden = true
+            box.innerHTML = ""
+          })
+          if (validation.valid) return
+          const grouped = {}
+          for (const error of validation.errors) {
+            if (!grouped[error.group]) grouped[error.group] = []
+            if (!grouped[error.group].includes(error.message))
+              grouped[error.group].push(error.message)
+            const field = document.querySelector(`[data-field="${error.key}"]`)
+            if (field) field.classList.add("invalid")
+          }
+          Object.entries(grouped).forEach(([group, messages]) => {
+            const box = document.querySelector(`[data-error-for="${group}"]`)
+            if (!box) return
+            box.hidden = false
+            box.innerHTML = `${icon("warning")}<p>${messages.map(esc).join("<br>")}</p>`
+          })
+        }
+
+        function renderSums() {
+          const invest = INVEST_KEYS.reduce((sum, key) => sum + num(state[key]), 0)
+          const annual = ANNUAL_KEYS.reduce((sum, key) => sum + num(state[key]), 0)
+          document.querySelector("#sumInvest").innerHTML =
+            `${fmt(invest, 2)}<small>万</small>`
+          document.querySelector("#sumAnnual").innerHTML =
+            `${fmt(annual, 2)}<small>万/年</small>`
+        }
+
+        function invalidConclusion(validation) {
+          const first = validation.errors[0]?.message || "请检查输入参数。"
+          return `<div class="conclusionCard">
+            <div class="conclusionMain bad">
+              <div class="conclusionLead">
+                <small>TOP CONCLUSION</small>
+                <div class="statusLine"><span class="statusBadge bad">参数待修正</span></div>
+                <h2>等待有效输入</h2>
+                <p>${esc(first)} 修正标红项目后，两种算法会自动重新计算。</p>
+              </div>
+            </div>
+          </div>`
+        }
+
+        function paybackText(value) {
+          return value == null ? "永远无法回收" : `${fmt(value, 2)}<i>年</i>`
+        }
+
+        function renderConclusion(report) {
+          const statusClass = report.feasible ? "" : " bad"
+          const statusText = report.feasible
+            ? `满足 ${fmt(report.targetYears, 2)} 年目标`
+            : `不满足 ${fmt(report.targetYears, 2)} 年目标`
+          const detail = report.feasible
+            ? `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量可支持 <b>${report.b.capacityVehicles} 辆</b>，最终配置 <b>${report.feasibleVehicles} 辆</b>即可满足目标回收期。`
+            : `目标需要 <b>${report.a.requiredVehicles} 辆</b>，容量最多支持 <b>${report.b.capacityVehicles} 辆</b>，最终可行 <b>${report.feasibleVehicles} 辆</b>；瓶颈为 <b>${esc(report.bottleneckText)}</b>。`
+          conclusion.innerHTML = `<div class="conclusionCard">
+            <div class="conclusionMain${statusClass}">
+              <div class="conclusionLead">
+                <small>TOP CONCLUSION　/　综合可行性判断</small>
+                <div class="statusLine">
+                  <span class="statusBadge${statusClass}">${icon(report.feasible ? "check" : "warning")}${statusText}</span>
+                  <span class="bottleneckBadge">瓶颈：${esc(report.bottleneckText)}</span>
+                </div>
+                <h2>${report.feasibleVehicles}<em>可行车辆数 / 辆</em></h2>
+                <p>${detail} 按可行车辆数计算，每天总充电量 <b>${fmt(report.dailyKwh, 0)} 度</b>，实际静态回收期 <b>${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}</b>。</p>
+              </div>
+              <div class="conclusionSide">
+                <div class="conclusionMetric"><small>实际静态回收期</small><b>${paybackText(report.actualPaybackYears)}</b><span>按最终可行车辆数</span></div>
+                <div class="conclusionMetric"><small>每天总充电量</small><b>${fmt(report.dailyKwh, 0)}<i>度/日</i></b><span>${report.feasibleVehicles} 辆 × ${fmt(num(state.dailyKwh), 0)} 度</span></div>
+                <div class="conclusionMetric"><small>每车充电时长</small><b>${fmt(report.singleChargeHours, 2)}<i>小时/日</i></b><span>q ÷ (P_single × η)</span></div>
+                <div class="conclusionMetric"><small>全站等效满功率时长</small><b>${fmt(report.stationFullLoadHours, 2)}<i>小时/日</i></b><span>按可行车辆数</span></div>
+              </div>
+            </div>
+            <div class="kpiRow">
+              <div class="kpi"><small>目标回收期</small><b>${fmt(report.targetYears, 2)}<i>年</i></b><span>静态口径</span></div>
+              <div class="kpi"><small>年化固定成本 A</small><b>${fmt(report.a.annualizedFixedCost, 2)}<i>万元/年</i></b><span>I ÷ T + C</span></div>
+              <div class="kpi"><small>回收期约束车数</small><b>${report.a.requiredVehicles}<i>辆</i></b><span>理论 ${fmt(report.a.requiredVehiclesExact, 2)} 辆</span></div>
+              <div class="kpi"><small>容量约束车数</small><b>${report.b.capacityVehicles}<i>辆</i></b><span>理论 ${fmt(report.b.capacityVehiclesExact, 2)} 辆</span></div>
+              <div class="kpi"><small>可用功率 P_可用</small><b>${fmt(report.power.availablePowerKw, 0)}<i>kW</i></b><span>受${report.power.powerLimiterLabel}限制</span></div>
+              <div class="kpi"><small>容量下最大年电量</small><b>${wanKwh(report.b.maxAnnualKwh, 1)}<i>万度</i></b><span>${fmt(report.b.maxDailyKwh, 0)} 度/日</span></div>
+            </div>
+          </div>`
+        }
+
+        function algorithmA(report) {
+          const a = report.a
+          return `<article class="panel">
+            <div class="panelHead">
+              <div><div class="panelEyebrow">ALGORITHM A</div><h3>按车反推法</h3><p>由目标回收期反推车辆、电量与充电时长；本表按需求车辆数计算，不扣减容量上限。</p></div>
+              <span class="pill">需求 ${a.requiredVehicles} 辆</span>
+            </div>
+            <table class="resultTable">
+              <tbody>
+                <tr><th>总投资 I</th><td>${fmt(a.investment, 2)} 万元</td></tr>
+                <tr><th>年化固定成本 A</th><td>${fmt(a.annualizedFixedCost, 2)} 万元/年</td></tr>
+                <tr><th>每车年服务费收入</th><td>${fmt(a.perVehicleAnnualRevenue, 2)} 万元/车·年</td></tr>
+                <tr><th>每车年净收入</th><td>${fmt(a.perVehicleAnnualNet, 2)} 万元/车·年<small>q × D × (p - c_var)</small></td></tr>
+                <tr><th>每车年电量</th><td>${wanKwh(a.perVehicleAnnualKwh, 2)} 万度/车·年</td></tr>
+                <tr><th>需求车辆数（取整前）</th><td>${fmt(a.requiredVehiclesExact, 2)} 辆</td></tr>
+                <tr><th>需求车辆数（向上取整）</th><td>${a.requiredVehicles} 辆<small>ceil(${fmt(a.requiredVehiclesExact, 2)})</small></td></tr>
+                <tr><th>每天总电量</th><td>${fmt(a.dailyTotalKwh, 0)} 度/日</td></tr>
+                <tr><th>每年总电量</th><td>${wanKwh(a.annualTotalKwh, 2)} 万度/年</td></tr>
+                <tr><th>每车充电时长</th><td>${fmt(a.singleChargeHours, 2)} 小时/日</td></tr>
+                <tr><th>全站等效满功率时长</th><td>${fmt(a.stationFullLoadHours, 2)} 小时/日</td></tr>
+                <tr><th>年净现金流</th><td class="${a.annualNetCashFlow > 0 ? "" : "neg"}">${fmt(a.annualNetCashFlow, 2)} 万元/年</td></tr>
+                <tr><th>实际回收期</th><td>${a.actualPaybackYears == null ? "永远无法回收" : `${fmt(a.actualPaybackYears, 2)} 年`}</td></tr>
+              </tbody>
+            </table>
+            <p class="tableFoot">${a.annualNetCashFlow <= 0 ? "年净现金流 ≤ 0，按该经营口径永远无法回收。" : `车辆已向上取整，因此实际回收期 ${fmt(a.actualPaybackYears, 2)} 年略短于目标 ${fmt(report.targetYears, 2)} 年。`}</p>
+          </article>`
+        }
+
+        function algorithmB(report) {
+          const b = report.b
+          const p = report.power
+          return `<article class="panel">
+            <div class="panelHead">
+              <div><div class="panelEyebrow">ALGORITHM B</div><h3>单位电量成本法</h3><p>先求盈亏平衡电量，再与运营窗口内容量允许的最大电量比较，识别容量瓶颈。</p></div>
+              <span class="pill ${b.capacityEnough ? "" : "bad"}">${b.capacityEnough ? "容量足够" : "容量不足"}</span>
+            </div>
+            <table class="resultTable">
+              <tbody>
+                <tr><th>年化固定成本 A</th><td>${fmt(b.annualizedFixedCost, 2)} 万元/年</td></tr>
+                <tr><th>盈亏平衡年充电量</th><td>${wanKwh(b.breakEvenAnnualKwh, 2)} 万度/年</td></tr>
+                <tr><th>盈亏平衡日均电量</th><td>${fmt(b.breakEvenDailyKwh, 0)} 度/日</td></tr>
+                <tr><th>每度固定成本（盈亏平衡电量）</th><td>${fixed(b.fixedCostAtBreakEven, 3)} 元/度</td></tr>
+                <tr><th>变压器可用上限 S × cosφ</th><td>${fmt(p.transformerLimitKw, 2)} kW</td></tr>
+                <tr><th>高压接入可用上限</th><td>${fmt(p.highVoltageLimitKw, 2)} kW</td></tr>
+                <tr><th>充电桩总功率上限</th><td>${fmt(p.pileLimitKw, 2)} kW</td></tr>
+                <tr><th>最终可用功率 P_可用</th><td>${fmt(p.availablePowerKw, 2)} kW</td></tr>
+                <tr><th>日最大充电量 Q_日,max</th><td>${fmt(b.maxDailyKwh, 2)} 度/日</td></tr>
+                <tr><th>年最大充电量 Q_年,max</th><td>${wanKwh(b.maxAnnualKwh, 2)} 万度/年</td></tr>
+                <tr><th>容量允许最大车辆数（取整前）</th><td>${fmt(b.capacityVehiclesExact, 2)} 辆</td></tr>
+                <tr><th>容量允许最大车辆数（向下取整）</th><td>${b.capacityVehicles} 辆<small>floor(${fmt(b.capacityVehiclesExact, 2)})</small></td></tr>
+                <tr><th>需求车辆数（向上取整）</th><td>${b.requiredVehicles} 辆<small>取整前 ${fmt(b.requiredVehiclesExact, 2)} 辆</small></td></tr>
+                <tr><th>容量是否足够</th><td class="${b.capacityEnough ? "good" : "bad"}">${b.capacityEnough ? "是" : "否"}</td></tr>
+                <tr><th>达到目标所需最小可用功率</th><td>${fmt(b.requiredAvailablePowerKw, 2)} kW</td></tr>
+                <tr><th>现有容量下最大车辆数</th><td>${b.capacityVehicles} 辆</td></tr>
+                <tr><th>现有容量下对应实际回收期</th><td>${b.paybackAtCapacity == null ? "永远无法回收" : `${fmt(b.paybackAtCapacity, 2)} 年`}</td></tr>
+                <tr><th>每度固定成本（容量最大电量）</th><td>${fixed(b.fixedCostAtMax, 3)} 元/度</td></tr>
+              </tbody>
+            </table>
+            <p class="tableFoot">Q_日,max = P_可用 × H × η × k；P_需 = Q_盈亏 ÷ (D × H × η × k)。</p>
+          </article>`
+        }
+
+        function diagnostics(report) {
+          const p = report.power
+          const b = report.b
+          const a = report.a
+          const dailyGap =
+            b.breakEvenDailyKwh != null && b.maxDailyKwh != null
+              ? Math.max(0, b.breakEvenDailyKwh - b.maxDailyKwh)
+              : null
+          const noticeClass = report.feasible ? "" : report.capacityOk ? " warn" : " bad"
+          let noticeTitle = `满足 ${fmt(report.targetYears, 2)} 年静态回收目标`
+          let noticeText = `目标需求 ${a.requiredVehicles} 辆，容量允许 ${b.capacityVehicles} 辆。按 ${report.feasibleVehicles} 辆测算，年净现金流 ${fmt(report.annualNetCashFlow, 2)} 万元，实际回收期 ${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}。`
+          if (!report.feasible) {
+            noticeTitle = `按 ${fmt(report.targetYears, 2)} 年回收期不可行`
+            const parts = []
+            if (!report.capacityOk)
+              parts.push(
+                `目标需要 ${a.requiredVehicles} 辆，但容量最多允许 ${b.capacityVehicles} 辆；达到目标时全站每天需 ${fmt(a.stationFullLoadHours, 2)} 小时满功率运行，运营窗口只有 ${fmt(num(state.windowHours), 2)} 小时。`,
+              )
+            if (!report.singleWindowOk)
+              parts.push(
+                `单车每天需要 ${fmt(report.singleChargeHours, 2)} 小时充电，超过 ${fmt(num(state.windowHours), 2)} 小时运营窗口，应提高单车功率或调整 q / H。`,
+              )
+            if (!report.parking.ok)
+              parts.push(
+                `车位 / 桩数上限仅 ${report.parking.limit} 辆，低于目标需求 ${a.requiredVehicles} 辆。`,
+              )
+            if (report.actualPaybackYears == null)
+              parts.push("按可行车辆数计算，年净现金流 ≤ 0，永远无法回收。")
+            noticeText = parts.join(" ")
+          }
+          return `<section class="diagnosticGrid">
+            <article class="panel powerCard">
+              <div class="miniTitle"><h3>可用功率 P_可用</h3><span>取三个限制项的最小值</span></div>
+              <div class="powerLimits">
+                <div class="powerLimit ${p.transformerLimitKw === p.availablePowerKw ? "min" : ""}"><small>变压器容量 × cosφ</small><b>${fmt(p.transformerLimitKw, 2)} kW</b><span>${fmt(p.transformerKva, 0)} kVA × ${fmt(p.powerFactor, 2)}</span></div>
+                <div class="powerLimit ${p.highVoltageLimitKw === p.availablePowerKw ? "min" : ""}"><small>高压接入 × cosφ</small><b>${fmt(p.highVoltageLimitKw, 2)} kW</b><span>${fmt(p.highVoltageKva, 0)} kVA × ${fmt(p.powerFactor, 2)}</span></div>
+                <div class="powerLimit ${p.pileLimitKw === p.availablePowerKw ? "min" : ""}"><small>充电桩总功率</small><b>${fmt(p.pileLimitKw, 2)} kW</b><span>P_pile</span></div>
+              </div>
+              <div class="availableLine"><div><small>最终可用功率</small><b>${fmt(p.availablePowerKw, 2)} kW</b></div><code>min(${fmt(p.transformerLimitKw, 0)}, ${fmt(p.highVoltageLimitKw, 0)}, ${fmt(p.pileLimitKw, 0)})</code></div>
+            </article>
+            <article class="panel bottleneckCard">
+              <div class="miniTitle"><h3>可行性判断与容量底线</h3><span>瓶颈：${esc(report.bottleneckText)}</span></div>
+              <div class="notice${noticeClass}">${icon(report.feasible ? "check" : "warning")}<div><b>${noticeTitle}</b><p>${esc(noticeText)}</p></div></div>
+              <div class="diagnosticStats">
+                <div><small>所需最小可用功率</small><b>${fmt(b.requiredAvailablePowerKw, 2)} kW</b><span>${report.capacityGapKw > 0 ? `当前缺口 ${fmt(report.capacityGapKw, 2)} kW` : "当前容量已覆盖"}</span></div>
+                <div><small>现有容量最大车辆</small><b>${b.capacityVehicles} 辆</b><span>实际回收期 ${b.paybackAtCapacity == null ? "永远无法回收" : `${fmt(b.paybackAtCapacity, 2)} 年`}</span></div>
+                <div><small>日均电量缺口</small><b>${fmt(dailyGap, 0)} 度/日</b><span>盈亏 ${fmt(b.breakEvenDailyKwh, 0)}，容量 ${fmt(b.maxDailyKwh, 0)}</span></div>
+              </div>
+            </article>
+          </section>`
+        }
+
+        function comparison(report) {
+          const a = report.a
+          const b = report.b
+          const nMax = Math.max(
+            1,
+            a.requiredVehicles,
+            b.capacityVehicles,
+            report.parking.limited ? report.parking.limit : 0,
+          )
+          const vehicleRows = [
+            ["目标回收需求", a.requiredVehicles, "", `向上取整 ${a.requiredVehicles} 辆`],
+            ["容量允许最大", b.capacityVehicles, b.capacityVehicles < a.requiredVehicles ? "bad" : "", `向下取整 ${b.capacityVehicles} 辆`],
+            ...(report.parking.limited
+              ? [["车位 / 桩数上限", report.parking.limit, report.parking.limit < a.requiredVehicles ? "warn" : "", `输入上限 ${report.parking.limit} 辆`]]
+              : []),
+            ["最终可行车辆", report.feasibleVehicles, report.feasibleVehicles < a.requiredVehicles ? "bad" : "", `min(需求, 容量${report.parking.limited ? ", 车位" : ""})`],
+          ]
+          const windowHours = num(state.windowHours)
+          const tMax = Math.max(
+            1,
+            windowHours,
+            a.singleChargeHours || 0,
+            a.stationFullLoadHours || 0,
+          )
+          const vehicleBars = vehicleRows
+            .map(([label, value, tone, note]) => `<div class="barRow">
+              <span>${label}</span>
+              <div class="barTrack"><i class="${tone}" style="width:${Math.min(100, (value / nMax) * 100)}%"></i></div>
+              <b>${value} 辆<small style="display:block;color:#93a1ad;font-weight:500">${note}</small></b>
+            </div>`)
+            .join("")
+          const timeBars = [
+            ["每车充电时长", a.singleChargeHours, a.singleChargeHours > windowHours ? "bad" : "", `${fmt(a.singleChargeHours, 2)} 小时`, `${windowHours > 0 ? fmt((a.singleChargeHours / windowHours) * 100, 1) : "—"}% 窗口`],
+            ["全站等效时长", a.stationFullLoadHours, a.stationFullLoadHours > windowHours ? "bad" : "", `${fmt(a.stationFullLoadHours, 2)} 小时`, `${windowHours > 0 ? fmt((a.stationFullLoadHours / windowHours) * 100, 1) : "—"}% 窗口`],
+            ["每天运营窗口", windowHours, "", `${fmt(windowHours, 2)} 小时`, "基准 100%"],
+          ]
+            .map(([label, value, tone, valueText, percent]) => `<div class="barRow">
+              <span>${label}</span>
+              <div class="barTrack"><i class="${tone}" style="width:${Math.min(100, (value / tMax) * 100)}%"></i></div>
+              <b class="${tone === "bad" ? "bad" : ""}">${valueText}<small style="display:block;color:#93a1ad;font-weight:500">${percent}</small></b>
+            </div>`)
+            .join("")
+          return `<section class="panel comparisonCard">
+            <div class="miniTitle"><h3>约束对比与算法一致性</h3><span>目标车数与容量车数放在同一把尺子上</span></div>
+            <div class="consistency${report.consistencyOk ? "" : " bad"}">${icon(report.consistencyOk ? "check" : "warning")}<span><b>需求车数一致性：</b>算法 A ${fmt(a.requiredVehiclesExact, 4)} → ${a.requiredVehicles} 辆；算法 B ${fmt(b.requiredVehiclesExact, 4)} → ${b.requiredVehicles} 辆，${report.consistencyOk ? "结果一致。" : "结果不一致，请检查参数与公式。"}</span></div>
+            <div class="comparisonGrid">
+              <div class="barGroup"><h4>车辆数约束</h4>${vehicleBars}</div>
+              <div class="barGroup"><h4>时间与运营窗口</h4>${timeBars}</div>
+            </div>
+          </section>`
+        }
+
+        function sensitivityTable(rows, label) {
+          return `<table class="sensitivityTable">
+            <thead><tr><th>${label}</th><th>需求车辆</th><th>容量车辆</th><th>可行性</th></tr></thead>
+            <tbody>${rows
+              .map(
+                (row) => `<tr class="${row.value == (label === "回收期 T" ? num(state.targetYears) : num(state.serviceFee)) ? "current" : ""}">
+                  <td><b>${label === "回收期 T" ? `${fmt(row.value, 2)} 年` : `${fixed(row.value, 2)} 元/度`}</b></td>
+                  <td>${row.valid ? `${row.requiredVehicles} 辆` : "参数无效"}</td>
+                  <td>${row.valid ? `${row.capacityVehicles} 辆` : "—"}</td>
+                  <td class="${row.valid && row.feasible ? "good" : "bad"}">${row.valid ? (row.feasible ? "可行" : row.bottleneck) : "口径无效"}</td>
+                </tr>`,
+              )
+              .join("")}</tbody>
+          </table>`
+        }
+
+        function sensitivity(report) {
+          const targetRows = core.sensitivity(state, "targetYears", [4, 5, 6, 8])
+          const feeRows = core.sensitivity(state, "serviceFee", [0.2, 0.3, 0.4])
+          return `<section class="sensitivityGrid">
+            <article class="panel sensitivityCard">
+              <div class="miniTitle"><h3>目标回收期敏感性</h3><span>T 取 4 / 5 / 6 / 8 年</span></div>
+              ${sensitivityTable(targetRows, "回收期 T")}
+            </article>
+            <article class="panel sensitivityCard">
+              <div class="miniTitle"><h3>服务费敏感性</h3><span>p 取 0.20 / 0.30 / 0.40 元/度</span></div>
+              ${sensitivityTable(feeRows, "服务费 p")}
+            </article>
+          </section>`
+        }
+
+        function renderResults(report) {
+          results.innerHTML = `<div class="algoGrid">${algorithmA(report)}${algorithmB(report)}</div>
+            ${diagnostics(report)}
+            ${comparison(report)}
+            ${sensitivity(report)}`
+        }
+
+        function renderAll() {
+          const validation = core.validate(state)
+          renderErrors(validation)
+          renderSums()
+          updateDynamicPlaceholders()
+          if (!validation.valid) {
+            lastReport = null
+            lastText = ""
+            conclusion.innerHTML = invalidConclusion(validation)
+            results.innerHTML = `<div class="empty"><span>${icon("warning")}</span><h3>请先修正参数</h3><p>${esc(validation.errors.map((error) => error.message).join(" "))}</p></div>`
+            return
+          }
+          const report = core.analyze(state)
+          lastReport = report
+          lastText = buildCopyText(report)
+          renderConclusion(report)
+          renderResults(report)
+          requestAnimationFrame(notifyParentHeight)
+        }
+
+        function buildCopyText(report) {
+          const a = report.a
+          const b = report.b
+          const p = report.power
+          return [
+            "【充电场站静态回收期快速计算】",
+            `投资 I=${fmt(a.investment, 2)} 万元；年固定成本 C=${fmt(a.annualCost, 2)} 万元/年；目标回收期 T=${fmt(report.targetYears, 2)} 年；年化固定成本 A=${fmt(a.annualizedFixedCost, 2)} 万元/年。`,
+            `运营口径：服务费 p=${fixed(num(state.serviceFee), 3)} 元/度，每车每天 q=${fmt(num(state.dailyKwh), 0)} 度，D=${fmt(num(state.operatingDays), 0)} 天/年，变动成本 c_var=${fixed(num(state.variableCost), 3)} 元/度。`,
+            `电力参数：S=${fmt(num(state.transformerKva), 0)} kVA，cosφ=${fixed(num(state.powerFactor), 2)}，高压接入=${fmt(p.highVoltageKva, 0)} kVA，桩总功率=${fmt(p.pileLimitKw, 0)} kW，单车功率=${fmt(num(state.singlePowerKw), 0)} kW，η=${fixed(num(state.efficiency), 2)}，H=${fmt(num(state.windowHours), 2)} 小时/天，k=${fixed(num(state.loadFactor), 2)}；P_可用=${fmt(p.availablePowerKw, 2)} kW。`,
+            `综合结论：${report.feasible ? `满足 ${fmt(report.targetYears, 2)} 年目标` : `不满足 ${fmt(report.targetYears, 2)} 年目标`}；目标需求 ${a.requiredVehicles} 辆，容量允许 ${b.capacityVehicles} 辆，最终可行 ${report.feasibleVehicles} 辆；瓶颈=${report.bottleneckText}。`,
+            `按可行车辆数：每天总充电量 ${fmt(report.dailyKwh, 0)} 度，年充电量 ${wanKwh(report.annualKwh, 2)} 万度，每车充电时长 ${fmt(report.singleChargeHours, 2)} 小时/天，全站等效满功率时长 ${fmt(report.stationFullLoadHours, 2)} 小时/天，年净现金流 ${fmt(report.annualNetCashFlow, 2)} 万元，实际静态回收期 ${report.actualPaybackYears == null ? "永远无法回收" : `${fmt(report.actualPaybackYears, 2)} 年`}。`,
+            `算法 A：需求车辆 ${fmt(a.requiredVehiclesExact, 2)} 辆，向上取整 ${a.requiredVehicles} 辆；按需求车辆计算每天 ${fmt(a.dailyTotalKwh, 0)} 度、全站 ${fmt(a.stationFullLoadHours, 2)} 小时/天、实际回收期 ${a.actualPaybackYears == null ? "永远无法回收" : `${fmt(a.actualPaybackYears, 2)} 年`}。`,
+            `算法 B：盈亏平衡年电量 ${wanKwh(b.breakEvenAnnualKwh, 2)} 万度；容量最大日电量 ${fmt(b.maxDailyKwh, 2)} 度、年电量 ${wanKwh(b.maxAnnualKwh, 2)} 万度；容量最大 ${b.capacityVehicles} 辆，容量${b.capacityEnough ? "足够" : "不足"}；达到目标所需最小可用功率 ${fmt(b.requiredAvailablePowerKw, 2)} kW；现有容量下最大 ${b.capacityVehicles} 辆，对应回收期 ${b.paybackAtCapacity == null ? "永远无法回收" : `${fmt(b.paybackAtCapacity, 2)} 年`}。`,
+            "静态回收期不考虑资金时间价值；结果用于初筛，不替代正式可研和报价。",
+          ].join("\n")
+        }
+
+        async function copyText(text) {
+          try {
+            if (navigator.clipboard?.writeText) {
+              await navigator.clipboard.writeText(text)
+            } else {
+              throw Error("clipboard unavailable")
+            }
+          } catch {
+            const area = document.createElement("textarea")
+            area.value = text
+            area.style.position = "fixed"
+            area.style.opacity = "0"
+            document.body.appendChild(area)
+            area.select()
+            document.execCommand("copy")
+            area.remove()
+          }
+        }
+
+        function exportJson() {
+          const payload = {
+            format: "charging-station-payback-calculator",
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            params: { ...state },
+            result: lastReport,
+          }
+          const blob = new Blob([JSON.stringify(payload, null, 2)], {
+            type: "application/json;charset=utf-8",
+          })
+          const url = URL.createObjectURL(blob)
+          const link = document.createElement("a")
+          link.href = url
+          link.download = "充电场站静态回收参数.json"
+          document.body.appendChild(link)
+          link.click()
+          link.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 1000)
+          showToast("参数和当前结果已导出为 JSON")
+        }
+
+        function notifyParentHeight() {
+          if (window.parent === window) return
+          const page = document.querySelector(".page")
+          if (!page) return
+          window.parent.postMessage(
+            {
+              type: "payback-calculator-height",
+              height: Math.ceil(page.getBoundingClientRect().bottom + window.scrollY + 6),
+            },
+            "*",
+          )
+        }
+
+        document.addEventListener("input", (event) => {
+          const input = event.target.closest?.("[data-key]")
+          if (!input) return
+          state[input.dataset.key] = input.value
+          renderAll()
+          scheduleSave()
+        })
+
+        document.addEventListener("click", async (event) => {
+          const button = event.target.closest?.("[data-action]")
+          if (!button) return
+          const action = button.dataset.action
+          if (action === "reset") {
+            Object.assign(state, core.defaults())
+            fillInputs()
+            renderAll()
+            save()
+            showToast("已恢复验收示例默认参数")
+          } else if (action === "copy") {
+            if (!lastReport) return showToast("请先修正参数后再复制")
+            await copyText(lastText)
+            showToast("测算结果已复制为纯文本")
+          } else if (action === "export") {
+            exportJson()
+          } else if (action === "print") {
+            window.print()
+          }
+        })
+
+        window.addEventListener("resize", notifyParentHeight)
+        fillInputs()
+        renderAll()
+        new ResizeObserver(notifyParentHeight).observe(
+          document.querySelector(".page"),
+        )
+        setTimeout(notifyParentHeight, 0)
+        return { render: renderAll, state }
+      })()
+    </script>
+  </body>
+</html>

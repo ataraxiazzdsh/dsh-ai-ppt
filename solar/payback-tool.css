@@ -1,0 +1,44 @@
+main:has(.pbShell) {
+  padding-left: 0;
+  padding-right: 0;
+  background: #edf4fb;
+}
+
+main:has(.pbShell):before {
+  display: none;
+}
+
+main:has(.pbShell) .wrap {
+  max-width: none;
+}
+
+.pbShell {
+  min-height: 980px;
+}
+
+.pbFrame {
+  display: block;
+  width: 100%;
+  min-height: 980px;
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  main:has(.pbShell) {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+@media print {
+  body > aside,
+  .qtToolTabs {
+    display: none !important;
+  }
+
+  main:has(.pbShell) {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

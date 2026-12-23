@@ -314,6 +314,7 @@ function toolbox(mode = 'quick') {
   const wrap = frame('tools')
   wrap.innerHTML = `<div class="qtToolTabs" role="tablist" aria-label="常用测算工具">
     <button type="button" role="tab" data-tool-mode="quick" aria-selected="${mode === 'quick'}" class="${mode === 'quick' ? 'on' : ''}">${icon('tools')}<span><b>业务快算</b><small>现场沟通 · 回本日期与谈判底线</small></span></button>
+    <button type="button" role="tab" data-tool-mode="payback" aria-selected="${mode === 'payback'}" class="${mode === 'payback' ? 'on' : ''}">${icon('page')}<span><b>静态回收</b><small>绑定车辆 · 日充电时长与电量</small></span></button>
     <button type="button" role="tab" data-tool-mode="detail" aria-selected="${mode === 'detail'}" class="${mode === 'detail' ? 'on' : ''}">${icon('spark')}<span><b>深度投资测算</b><small>现金流 · 税费 · 融资与敏感性</small></span></button>
   </div><div id="toolMount"></div>`
   wrap.querySelectorAll('[data-tool-mode]').forEach(
@@ -324,6 +325,7 @@ function toolbox(mode = 'quick') {
   )
   const host = $('#toolMount')
   if (mode === 'detail') investmentTool.mount(host)
+  else if (mode === 'payback') paybackTool.mount(host)
   else
     quickTool.mount(host, {
       onDetailed: () => toolbox('detail'),

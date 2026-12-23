@@ -11,7 +11,7 @@ async function writeJsonAtomic(path, data) {
 }
 
 const assets = new Set(
-  'index.html style.css investment-tool.css quick-tool.css workbench.css pptx.js zip.js user-fixed-templates.js layouts.js export.js convert.js fill.js editor.js compose.js materials.js finance-model.js investment-tool.js quick-tool.js finance.js truck.js workbench.js chat.js app.js bridge.js actions.js dsh.css'.split(
+  'index.html style.css investment-tool.css quick-tool.css payback-tool.css payback-calculator.html workbench.css pptx.js zip.js user-fixed-templates.js layouts.js export.js convert.js fill.js editor.js compose.js materials.js finance-model.js investment-tool.js quick-tool.js payback-tool.js finance.js truck.js workbench.js chat.js app.js bridge.js actions.js dsh.css'.split(
     ' ',
   ),
 )
